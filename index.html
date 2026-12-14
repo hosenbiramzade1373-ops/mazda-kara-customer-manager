@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172b35">
+<title>مزدا - کارا</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f3f5;color:#202b32;font-family:Tahoma,Arial,sans-serif}
+header{background:#172b35;color:white;padding:22px 16px}
+header h2{margin:0 0 8px}
+header p{margin:0;color:#d4dfe3;font-size:13px}
+main{max-width:650px;margin:auto;padding:15px}
+.card{background:white;border-radius:13px;padding:17px;margin-bottom:15px;box-shadow:0 2px 9px #0000000c}
+h3{margin:0 0 15px;color:#243c47}
+input,textarea,button{font:inherit}
+input,textarea{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ccd3d8;border-radius:8px;background:white}
+textarea{min-height:75px}
+button{border:0;border-radius:8px;padding:12px;cursor:pointer}
+.primary{background:#176b59;color:white;width:100%;font-weight:bold}
+.secondary{background:#e5ecef;color:#243c47}
+.danger{background:#a83232;color:white}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1}
+.customer{border:1px solid #e0e5e8;border-radius:9px;padding:13px;margin:10px 0}
+.customer strong{font-size:16px}
+.small{font-size:12px;color:#687780;line-height:2}
+.hidden{display:none}
+hr{border:0;border-top:1px solid #e5e8ea;margin:15px 0}
+</style>
+</head>
+<body>
+<header>
+<h2>مزدا - کارا</h2>
+<p>سامانه مدیریت مشتریان و سوابق تعمیرگاه</p>
+</header>
+<main>
+<section class="card">
+<h3>ثبت مشتری جدید</h3>
+<label>نام و نام خانوادگی</label>
+<input id="name" placeholder="نام مشتری">
+<label>شماره تماس</label>
+<input id="phone" type="tel" placeholder="0912...">
+<label>مدل خودرو</label>
+<input id="car" placeholder="مثلاً مزدا دو کابین">
+<label>شماره پلاک</label>
+<input id="plate" placeholder="شماره پلاک خودرو">
+<button class="primary" onclick="addCustomer()">ثبت مشتری</button>
+</section>
+
+<section class="card">
+<h3>جست‌وجوی مشتری</h3>
+<input id="search" placeholder="نام، موبایل، مدل یا پلاک..." oninput="render()">
+<div id="customers"></div>
+</section>
+
+<section class="card">
+<h3>پشتیبان‌گیری اطلاعات</h3>
+<p class="small">برای انتقال اطلاعات به گوشی دیگر، فایل پشتیبان بگیر و آن را در جای امن نگهداری کن.</p>
+<div class="actions">
+<button class="primary" onclick="backup()">دریافت پشتیبان</button>
+<button class="secondary" onclick="document.getElementById('restore').click()">بازیابی پشتیبان</button>
+<input class="hidden" id="restore" type="file" accept=".json,application/json" onchange="restore(event)">
+</div>
+</section>
+<p class="small" style="text-align:center">نسخه ۱.۰ | مزدا - کارا</p>
+</main>
+
+<script>
+const KEY='mazda_kara_customers_v1';
+let customers=[];
+try{customers=JSON.parse(localStorage.getItem(KEY)||'[]')}
+catch(e){customers=[]}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(customers));
+ render();
+}
+
+function addCustomer(){
+ const name=document.getElementById('name').value.trim();
+ const phone=document.getElementById('phone').value.trim();
+ const car=document.getElementById('car').value.trim();
+ const plate=document.getElementById('plate').value.trim();
+
+ if(!name||!phone){
+  alert('نام و شماره تماس را وارد کن.');
+  return;
+ }
+
+ customers.push({
+  id:Date.now(),
+  name,phone,car,plate,
+  repairs:[]
+ });
+ save();
+ ['name','phone','car','plate'].forEach(id=>document.getElementById(id).value='');
+ alert('مشتری با موفقیت ثبت شد.');
+}
+
+function addRepair(id){
+ const c=customers.find(x=>x.id===id);
+ if(!c)return;
+ const date=prompt('تاریخ تعمیر:');
+ if(date===null)return;
+ const description=prompt('شرح تعمیرات:');
+ if(!description)return;
+ const cost=prompt('هزینه تعمیر (ریال):','0');
+ c.repairs.push({
+  date,description,cost:cost||'0'
+ });
+ save();
+}
+
+function render(){
+ const q=document.getElementById('search').value.trim().toLowerCase();
+ const box=document.getElementById('customers');
+ box.innerHTML='';
+ const found=customers.filter(c=>
+  [c.name,c.phone,c.car,c.plate].some(v=>(v||'').toLowerCase().includes(q))
+ );
+ if(!found.length){
+  box.textContent='مشتری‌ای پیدا نشد.';
+  return;
+ }
+ found.forEach(c=>{
+  const div=document.createElement('div');
+  div.className='customer';
+  const title=document.createElement('strong');
+  title.textContent=c.name;
+  div.appendChild(title);
+  const info=document.createElement('p');
+  info.className='small';
+  info.textContent='تماس: '+c.phone+' | خودرو: '+(c.car||'-')+' | پلاک: '+(c.plate||'-');
+  div.appendChild(info);
+  const history=document.createElement('p');
+  history.className='small';
+  history.textContent='تعداد سوابق تعمیر: '+c.repairs.length;
+  div.appendChild(history);
+  const actions=document.createElement('div');
+  actions.className='actions';
+  const add=document.createElement('button');
+  add.className='secondary';
+  add.textContent='ثبت تعمیر جدید';
+  add.onclick=()=>addRepair(c.id);
+  const show=document.createElement('button');
+  show.className='secondary';
+  show.textContent='مشاهده سوابق';
+  show.onclick=()=>showRepairs(c.id);
+  const del=document.createElement('button');
+  del.className='danger';
+  del.textContent='حذف';
+  del.onclick=()=>{
+   if(confirm('مشتری و تمام سوابقش حذف شود؟')){
+    customers=customers.filter(x=>x.id!==c.id);
+    save();
+   }
+  };
+  actions.append(add,show,del);
+  div.appendChild(actions);
+  box.appendChild(div);
+ });
+}
+
+function showRepairs(id){
+ const c=customers.find(x=>x.id===id);
+ if(!c)return;
+ if(!c.repairs.length){
+  alert('هنوز سابقه تعمیراتی ثبت نشده.');
+  return;
+ }
+ alert(c.repairs.map((r,i)=>
+  (i+1)+') تاریخ: '+r.date+
+  '\nشرح: '+r.description+
+  '\nهزینه: '+r.cost+' ریال'
+ ).join('\n\n'));
+}
+
+function backup(){
+ const blob=new Blob(
+  [JSON.stringify(customers,null,2)],
+  {type:'application/json'}
+ );
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download='mazda-kara-backup.json';
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function restore(event){
+ const file=event.target.files[0];
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const data=JSON.parse(reader.result);
+   if(!Array.isArray(data)||!data.every(c=>
+    c&&typeof c.id==='number'&&
+    typeof c.name==='string'&&
+    typeof c.phone==='string'&&
+    Array.isArray(c.repairs)
+   ))throw Error();
+   if(confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟')){
+    customers=data;
+    save();
+    alert('بازیابی با موفقیت انجام شد.');
+   }
+  }catch(e){
+   alert('فایل پشتیبان معتبر نیست.');
+  }
+ };
+ reader.readAsText(file);
+ event.target.value='';
+}
+
+render();
+</script>
+</body>
+</html>
