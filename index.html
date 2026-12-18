@@ -230,6 +230,23 @@ function restore(event){
  event.target.value='';
 }
 
+function emailBackup() {
+  const backup = new Blob(
+    [JSON.stringify(customers, null, 2)],
+    { type: 'application/json' }
+  );
+
+  const url = URL.createObjectURL(backup);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'mazda-kara-backup.json';
+  a.click();
+
+  URL.revokeObjectURL(url);
+
+  alert('فایل پشتیبان آماده شد. آن را در Gmail برای خودت ارسال کن.');
+}
+
 render();
 </script>
 </body>
