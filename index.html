@@ -60,6 +60,7 @@ hr{border:0;border-top:1px solid #e5e8ea;margin:15px 0}
 <p class="small">برای انتقال اطلاعات به گوشی دیگر، فایل پشتیبان بگیر و آن را در جای امن نگهداری کن.</p>
 <div class="actions">
 <button class="primary" onclick="backup()">دریافت پشتیبان</button>
+ <button class="primary" onclick="emailBackup()">ارسال پشتیبان به ایمیل</button>
 <button class="secondary" onclick="document.getElementById('restore').click()">بازیابی پشتیبان</button>
 <input class="hidden" id="restore" type="file" accept=".json,application/json" onchange="restore(event)">
 </div>
