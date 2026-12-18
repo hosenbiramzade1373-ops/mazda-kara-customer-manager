@@ -177,19 +177,33 @@ function showRepairs(id){
  ).join('\n\n'));
 }
 
-function backup(){
- const blob=new Blob(
-  [JSON.stringify(customers,null,2)],
-  {type:'application/json'}
- );
- const url=URL.createObjectURL(blob);
- const a=document.createElement('a');
- a.href=url;
- a.download='mazda-kara-backup.json';
- a.click();
- URL.revokeObjectURL(url);
-}
 
+function backup(){
+ try{
+  const blob=new Blob(
+   [JSON.stringify(customers,null,2)],
+   {type:'application/json;charset=utf-8'}
+  );
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+
+  a.href=url;
+  a.download='mazda-kara-backup.json';
+  a.style.display='none';
+
+  document.body.appendChild(a);
+  a.click();
+
+  setTimeout(()=>{
+   URL.revokeObjectURL(url);
+   a.remove();
+  },3000);
+
+ }catch(e){
+  alert('خطا در تهیه پشتیبان: '+e.message);
+ }
+}
 function restore(event){
  const file=event.target.files[0];
  if(!file)return;
