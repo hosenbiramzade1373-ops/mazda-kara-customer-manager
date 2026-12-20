@@ -179,58 +179,46 @@ function showRepairs(id){
 }
 
 
-function backup(){
+async function backup(){
  try{
+  const json=JSON.stringify(customers,null,2);
   const blob=new Blob(
-   [JSON.stringify(customers,null,2)],
+   [json],
    {type:'application/json;charset=utf-8'}
   );
 
+  if(window.showSaveFilePicker){
+   const handle=await window.showSaveFilePicker({
+    suggestedName:'mazda-kara-backup.json',
+    types:[{
+     description:'فایل پشتیبان مزدا کارا',
+     accept:{'application/json':['.json']}
+    }]
+   });
+
+   const writable=await handle.createWritable();
+   await writable.write(blob);
+   await writable.close();
+
+   alert('پشتیبان با موفقیت ذخیره شد.');
+   return;
+  }
+
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
-
   a.href=url;
   a.download='mazda-kara-backup.json';
-  a.style.display='none';
-
   document.body.appendChild(a);
   a.click();
+  a.remove();
 
-  setTimeout(()=>{
-   URL.revokeObjectURL(url);
-   a.remove();
-  },3000);
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
 
  }catch(e){
-  alert('خطا در تهیه پشتیبان: '+e.message);
+  if(e.name==='AbortError')return;
+  alert('خطا در پشتیبان گیری: '+e.message);
  }
 }
-function restore(event){
- const file=event.target.files[0];
- if(!file)return;
- const reader=new FileReader();
- reader.onload=()=>{
-  try{
-   const data=JSON.parse(reader.result);
-   if(!Array.isArray(data)||!data.every(c=>
-    c&&typeof c.id==='number'&&
-    typeof c.name==='string'&&
-    typeof c.phone==='string'&&
-    Array.isArray(c.repairs)
-   ))throw Error();
-   if(confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟')){
-    customers=data;
-    save();
-    alert('بازیابی با موفقیت انجام شد.');
-   }
-  }catch(e){
-   alert('فایل پشتیبان معتبر نیست.');
-  }
- };
- reader.readAsText(file);
- event.target.value='';
-}
-
 function emailBackup() {
   const backup = new Blob(
     [JSON.stringify(customers, null, 2)],
