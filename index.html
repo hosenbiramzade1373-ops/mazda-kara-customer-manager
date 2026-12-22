@@ -219,6 +219,7 @@ async function backup(){
   alert('خطا در پشتیبان گیری: '+e.message);
  }
 }
+
 function emailBackup() {
   const backup = new Blob(
     [JSON.stringify(customers, null, 2)],
@@ -236,6 +237,49 @@ function emailBackup() {
   alert('فایل پشتیبان آماده شد. آن را در Gmail برای خودت ارسال کن.');
 }
 
+function restore(event){
+ const file=event.target.files[0];
+ if(!file)return;
+
+ const reader=new FileReader();
+
+ reader.onload=function(){
+  try{
+   const imported=JSON.parse(reader.result);
+
+   if(!Array.isArray(imported)){
+    throw new Error('ساختار فایل پشتیبان معتبر نیست.');
+   }
+
+   const valid=imported.every(c=>
+    c &&
+    typeof c.name==='string' &&
+    Array.isArray(c.repairs)
+   );
+
+   if(!valid){
+    throw new Error('اطلاعات فایل پشتیبان معتبر نیست.');
+   }
+
+   localStorage.setItem(KEY,JSON.stringify(imported));
+   customers=imported;
+   render();
+   alert('اطلاعات با موفقیت بازیابی شد.');
+
+  }catch(e){
+   alert('خطا در بازنشانی: '+e.message);
+  }
+
+  event.target.value='';
+ };
+
+ reader.onerror=function(){
+  alert('خواندن فایل با خطا مواجه شد.');
+  event.target.value='';
+ };
+
+ reader.readAsText(file,'UTF-8');
+}
 render();
 </script>
 </body>
