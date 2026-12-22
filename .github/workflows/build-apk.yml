@@ -55,6 +55,155 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Create native file plugin
+        run: |
+          mkdir -p android/app/src/main/java/com/mazdakara/customermanager
+
+          cat > android/app/src/main/java/com/mazdakara/customermanager/FileBridgePlugin.java <<'EOF'
+          package com.mazdakara.customermanager;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import androidx.activity.result.ActivityResult;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.ActivityCallback;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.InputStream;
+          import java.io.OutputStream;
+          import java.io.ByteArrayOutputStream;
+          import java.io.IOException;
+          import java.nio.charset.StandardCharsets;
+
+          @CapacitorPlugin(name = "FileBridge")
+          public class FileBridgePlugin extends Plugin {
+
+              private String pendingContent;
+
+              @PluginMethod
+              public void saveFile(PluginCall call) {
+                  pendingContent = call.getString("content");
+
+                  if (pendingContent == null) {
+                      call.reject("محتوای پشتیبان خالی است.");
+                      return;
+                  }
+
+                  Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                  intent.addCategory(Intent.CATEGORY_OPENABLE);
+                  intent.setType("application/json");
+                  intent.putExtra(Intent.EXTRA_TITLE, "mazda-kara-backup.json");
+
+                  startActivityForResult(call, intent, "saveResult");
+              }
+
+              @ActivityCallback
+              private void saveResult(PluginCall call, ActivityResult result) {
+                  if (call == null) return;
+
+                  if (result.getResultCode() != Activity.RESULT_OK ||
+                      result.getData() == null ||
+                      result.getData().getData() == null) {
+                      pendingContent = null;
+                      call.reject("ذخیره فایل لغو شد.");
+                      return;
+                  }
+
+                  Uri uri = result.getData().getData();
+
+                  try {
+                      OutputStream output = getContext()
+                          .getContentResolver().openOutputStream(uri);
+
+                      if (output == null) {
+                          throw new IOException("امکان نوشتن فایل وجود ندارد.");
+                      }
+
+                      output.write(pendingContent.getBytes(StandardCharsets.UTF_8));
+                      output.close();
+
+                      pendingContent = null;
+                      call.resolve();
+
+                  } catch (Exception e) {
+                      pendingContent = null;
+                      call.reject("خطا در ذخیره فایل: " + e.getMessage());
+                  }
+              }
+
+              @PluginMethod
+              public void openFile(PluginCall call) {
+                  Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                  intent.addCategory(Intent.CATEGORY_OPENABLE);
+                  intent.setType("application/json");
+
+                  startActivityForResult(call, intent, "openResult");
+              }
+
+              @ActivityCallback
+              private void openResult(PluginCall call, ActivityResult result) {
+                  if (call == null) return;
+
+                  if (result.getResultCode() != Activity.RESULT_OK ||
+                      result.getData() == null ||
+                      result.getData().getData() == null) {
+                      call.reject("انتخاب فایل لغو شد.");
+                      return;
+                  }
+
+                  Uri uri = result.getData().getData();
+
+                  try {
+                      InputStream input = getContext()
+                          .getContentResolver().openInputStream(uri);
+
+                      if (input == null) {
+                          throw new IOException("فایل قابل خواندن نیست.");
+                      }
+
+                      ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                      byte[] data = new byte[4096];
+                      int count;
+
+                      while ((count = input.read(data)) != -1) {
+                          buffer.write(data, 0, count);
+                      }
+
+                      input.close();
+
+                      JSObject response = new JSObject();
+                      response.put("content",
+                          buffer.toString("UTF-8"));
+
+                      call.resolve(response);
+
+                  } catch (Exception e) {
+                      call.reject("خطا در خواندن فایل: " + e.getMessage());
+                  }
+              }
+          }
+          EOF
+
+          cat > android/app/src/main/java/com/mazdakara/customermanager/MainActivity.java <<'EOF'
+          package com.mazdakara.customermanager;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(FileBridgePlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          EOF
+
+          npx cap sync android
+
       - name: Build APK
         run: |
           cd android
