@@ -61,8 +61,7 @@ hr{border:0;border-top:1px solid #e5e8ea;margin:15px 0}
 <div class="actions">
 <button class="primary" onclick="backup()">دریافت پشتیبان</button>
  <button class="primary" onclick="emailBackup()">ارسال پشتیبان به ایمیل</button>
-<button class="secondary" onclick="document.getElementById('restore').click()">بازیابی پشتیبان</button>
-<input class="hidden" id="restore" type="file" accept=".json,application/json" onchange="restore(event)">
+ <button class="secondary" onclick="restore()">بازیابی پشتیبان</button>
 </div>
 </section>
 <p class="small" style="text-align:center">نسخه ۱.۰ | مزدا - کارا</p>
@@ -181,42 +180,26 @@ function showRepairs(id){
 
 async function backup(){
  try{
-  const json=JSON.stringify(customers,null,2);
-  const blob=new Blob(
-   [json],
-   {type:'application/json;charset=utf-8'}
-  );
+  const bridge = window.Capacitor?.Plugins?.FileBridge;
 
-  if(window.showSaveFilePicker){
-   const handle=await window.showSaveFilePicker({
-    suggestedName:'mazda-kara-backup.json',
-    types:[{
-     description:'فایل پشتیبان مزدا کارا',
-     accept:{'application/json':['.json']}
-    }]
-   });
-
-   const writable=await handle.createWritable();
-   await writable.write(blob);
-   await writable.close();
-
-   alert('پشتیبان با موفقیت ذخیره شد.');
+  if(!bridge){
+   alert('اتصال به سیستم ذخیره‌سازی اندروید برقرار نیست.');
    return;
   }
 
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url;
-  a.download='mazda-kara-backup.json';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  const json = JSON.stringify(customers,null,2);
 
-  setTimeout(()=>URL.revokeObjectURL(url),5000);
+  const result = await bridge.saveFile({
+   content: json
+  });
+
+  alert('پشتیبان با موفقیت ذخیره شد.');
 
  }catch(e){
-  if(e.name==='AbortError')return;
-  alert('خطا در پشتیبان گیری: '+e.message);
+  if(e.message && e.message.includes('لغو')){
+   return;
+  }
+  alert('خطا در ذخیره پشتیبان: '+e.message);
  }
 }
 
@@ -237,50 +220,57 @@ function emailBackup() {
   alert('فایل پشتیبان آماده شد. آن را در Gmail برای خودت ارسال کن.');
 }
 
-function restore(event){
- const file=event.target.files[0];
- if(!file)return;
 
- const reader=new FileReader();
+async function restore(){
+ try{
+  const bridge = window.Capacitor?.Plugins?.FileBridge;
 
- reader.onload=function(){
-  try{
-   const imported=JSON.parse(reader.result);
-
-   if(!Array.isArray(imported)){
-    throw new Error('ساختار فایل پشتیبان معتبر نیست.');
-   }
-
-   const valid=imported.every(c=>
-    c &&
-    typeof c.name==='string' &&
-    Array.isArray(c.repairs)
-   );
-
-   if(!valid){
-    throw new Error('اطلاعات فایل پشتیبان معتبر نیست.');
-   }
-
-   localStorage.setItem(KEY,JSON.stringify(imported));
-   customers=imported;
-   render();
-   alert('اطلاعات با موفقیت بازیابی شد.');
-
-  }catch(e){
-   alert('خطا در بازنشانی: '+e.message);
+  if(!bridge){
+   alert('اتصال به سیستم بازیابی اندروید برقرار نیست.');
+   return;
   }
 
-  event.target.value='';
- };
+  const result = await bridge.openFile();
 
- reader.onerror=function(){
-  alert('خواندن فایل با خطا مواجه شد.');
-  event.target.value='';
- };
+  if(!result || typeof result.content !== 'string'){
+   throw new Error('محتوای فایل قابل خواندن نیست.');
+  }
 
- reader.readAsText(file,'UTF-8');
+  const imported = JSON.parse(result.content);
+
+  if(!Array.isArray(imported)){
+   throw new Error('ساختار فایل پشتیبان معتبر نیست.');
+  }
+
+  const valid = imported.every(c=>
+   c &&
+   typeof c.name === 'string' &&
+   typeof c.phone === 'string' &&
+   Array.isArray(c.repairs)
+  );
+
+  if(!valid){
+   throw new Error('اطلاعات فایل پشتیبان معتبر نیست.');
+  }
+
+  if(!confirm('اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟')){
+   return;
+  }
+
+  localStorage.setItem(KEY,JSON.stringify(imported));
+  customers = imported;
+  render();
+
+  alert('اطلاعات با موفقیت بازیابی شد.');
+
+ }catch(e){
+  if(e.message && e.message.includes('لغو')){
+   return;
+  }
+  alert('خطا در بازنشانی: '+e.message);
+ }
 }
-render();
+ render();
 </script>
 </body>
 </html>
