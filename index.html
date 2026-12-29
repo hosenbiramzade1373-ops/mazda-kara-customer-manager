@@ -2,276 +2,82 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#172b35">
-<title>مزدا - کارا</title>
+<title>مزداکارا | مدیریت تعمیرگاه</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f1f3f5;color:#202b32;font-family:Tahoma,Arial,sans-serif}
-header{background:#172b35;color:white;padding:22px 16px}
-header h2{margin:0 0 8px}
-header p{margin:0;color:#d4dfe3;font-size:13px}
-main{max-width:650px;margin:auto;padding:15px}
-.card{background:white;border-radius:13px;padding:17px;margin-bottom:15px;box-shadow:0 2px 9px #0000000c}
-h3{margin:0 0 15px;color:#243c47}
-input,textarea,button{font:inherit}
-input,textarea{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ccd3d8;border-radius:8px;background:white}
-textarea{min-height:75px}
-button{border:0;border-radius:8px;padding:12px;cursor:pointer}
-.primary{background:#176b59;color:white;width:100%;font-weight:bold}
-.secondary{background:#e5ecef;color:#243c47}
-.danger{background:#a83232;color:white}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-.actions button{flex:1}
-.customer{border:1px solid #e0e5e8;border-radius:9px;padding:13px;margin:10px 0}
-.customer strong{font-size:16px}
-.small{font-size:12px;color:#687780;line-height:2}
-.hidden{display:none}
-hr{border:0;border-top:1px solid #e5e8ea;margin:15px 0}
+:root{--navy:#172b35;--green:#176b59;--bg:#f1f4f5;--card:#fff;--ink:#203039;--muted:#718087;--line:#e1e7e9;--red:#a83232}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;font-size:14px}
+header{background:linear-gradient(135deg,#172b35,#244653);color:#fff;padding:22px 17px 18px;position:sticky;top:0;z-index:5}
+header h1{font-size:21px;margin:0 0 7px}header p{margin:0;color:#d4e0e4;font-size:12px}
+main{max-width:760px;margin:auto;padding:14px 13px 90px}
+nav{display:flex;gap:7px;overflow:auto;padding:10px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:77px;z-index:4}
+nav button{white-space:nowrap;background:#edf2f3;color:#29404a;padding:10px 13px;font-size:12px}
+nav button.active{background:var(--green);color:white}
+.card{background:var(--card);border-radius:13px;padding:16px;margin:0 0 13px;box-shadow:0 2px 9px #0000000a}
+h2{font-size:17px;margin:0 0 14px;color:#243c47}h3{font-size:14px;margin:0 0 10px}
+input,textarea,select{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ccd5d9;border-radius:8px;background:white;font:inherit;color:var(--ink)}
+textarea{min-height:75px;resize:vertical}label{display:block;font-size:12px;color:#52636b}
+button{border:0;border-radius:8px;padding:11px 13px;cursor:pointer;font:inherit}
+.primary{background:var(--green);color:white;width:100%;font-weight:bold}.secondary{background:#e8eef0;color:#263d47}.danger{background:#a83232;color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:100px}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px;margin:9px 0}
+.item strong{font-size:14px}.muted{color:var(--muted);font-size:12px;line-height:1.9}
+.hidden{display:none!important}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:13px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:11px;padding:13px}.stat b{display:block;font-size:20px;margin-top:7px;color:var(--green)}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.notice{background:#f5f8f8;border-radius:9px;padding:11px;color:#53656d;font-size:12px;line-height:1.9}
+footer{text-align:center;color:#839096;font-size:11px;padding:15px}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
-<header>
-<h2>مزدا - کارا</h2>
-<p>سامانه مدیریت مشتریان و سوابق تعمیرگاه</p>
-</header>
+<header><h1 id="shopTitle">مزداکارا</h1><p id="shopSubtitle">سامانه یکپارچه مدیریت تعمیرگاه</p></header>
+<nav id="tabs">
+<button class="active" data-page="home">خانه</button><button data-page="customers">مشتریان و خودروها</button><button data-page="repairs">سوابق تعمیر</button><button data-page="notes">یادداشت روزانه</button><button data-page="settings">اطلاعات تعمیرگاه</button><button data-page="backup">پشتیبان‌گیری</button>
+</nav>
 <main>
-<section class="card">
-<h3>ثبت مشتری جدید</h3>
-<label>نام و نام خانوادگی</label>
-<input id="name" placeholder="نام مشتری">
-<label>شماره تماس</label>
-<input id="phone" type="tel" placeholder="0912...">
-<label>مدل خودرو</label>
-<input id="car" placeholder="مثلاً مزدا دو کابین">
-<label>شماره پلاک</label>
-<input id="plate" placeholder="شماره پلاک خودرو">
-<button class="primary" onclick="addCustomer()">ثبت مشتری</button>
+<section id="home" class="page">
+<div class="stats"><div class="stat">تعداد مشتریان<b id="countCustomers">۰</b></div><div class="stat">سوابق تعمیر<b id="countRepairs">۰</b></div><div class="stat">یادداشت‌های باز<b id="countNotes">۰</b></div><div class="stat">وضعیت ذخیره‌سازی<b style="font-size:14px">محلی</b></div></div>
+<div class="card"><h2>خوش آمدید</h2><p class="muted">نسخه پایه مزداکارا V2. اطلاعات این نسخه روی همین دستگاه ذخیره می‌شود. برای انتقال به گوشی دیگر، از بخش پشتیبان‌گیری فایل پشتیبان تهیه کنید.</p><div class="row"><button class="primary" onclick="showPage('customers')">ثبت مشتری جدید</button><button class="secondary" onclick="showPage('notes')">یادداشت روزانه</button></div></div>
+<div class="card"><h2>جست‌وجوی سریع</h2><input id="quickSearch" placeholder="نام، موبایل، مدل یا پلاک..." oninput="quickFind()"><div id="quickResults"></div></div>
 </section>
-
-<section class="card">
-<h3>جست‌وجوی مشتری</h3>
-<input id="search" placeholder="نام، موبایل، مدل یا پلاک..." oninput="render()">
-<div id="customers"></div>
+<section id="customers" class="page hidden">
+<div class="card"><h2>ثبت مشتری و خودرو</h2><input id="cName" placeholder="نام و نام خانوادگی *"><input id="cPhone" type="tel" placeholder="شماره تماس *"><input id="cCar" placeholder="مدل خودرو"><input id="cPlate" placeholder="شماره پلاک"><input id="cEngine" placeholder="شماره موتور"><textarea id="cDesc" placeholder="توضیحات مشتری یا خودرو"></textarea><button class="primary" onclick="addCustomer()">ثبت مشتری</button></div>
+<div class="card"><h2>فهرست مشتریان</h2><input id="customerSearch" placeholder="جست‌وجوی نام، موبایل، خودرو یا پلاک..." oninput="renderCustomers()"><div id="customerList"></div></div>
 </section>
-
-<section class="card">
-<h3>پشتیبان‌گیری اطلاعات</h3>
-<p class="small">برای انتقال اطلاعات به گوشی دیگر، فایل پشتیبان بگیر و آن را در جای امن نگهداری کن.</p>
-<div class="actions">
-<button class="primary" onclick="alert('دکمه دریافت پشتیبان فعال است'); backup()">دریافت پشتیبان</button>
- <button class="primary" onclick="emailBackup()">ارسال پشتیبان به ایمیل</button>
- <button class="secondary" onclick="restore()">بازیابی پشتیبان</button>
-</div>
-</section>
-<p class="small" style="text-align:center">نسخه ۱.۰ | مزدا - کارا</p>
+<section id="repairs" class="page hidden"><div class="card"><h2>سوابق تعمیرات</h2><p class="muted">برای ثبت تعمیر، مشتری را از فهرست مشتریان انتخاب کنید.</p><div id="repairList"></div></div></section>
+<section id="notes" class="page hidden"><div class="card"><h2>یادداشت روزانه تعمیرگاه</h2><input id="noteTitle" placeholder="عنوان یادداشت"><textarea id="noteBody" placeholder="شرح کار یا یادآوری..."></textarea><button class="primary" onclick="addNote()">ثبت یادداشت</button></div><div class="card"><h2>یادداشت‌های فعال</h2><div id="noteList"></div><p class="muted">یادداشت‌ها محلی ذخیره می‌شوند و در فایل پشتیبان مشتریان وارد نمی‌شوند؛ مطابق تصمیم پروژه، این بخش مستقل است.</p></div></section>
+<section id="settings" class="page hidden"><div class="card"><h2>اطلاعات تعمیرگاه</h2><label>نام تعمیرگاه</label><input id="sName" placeholder="مزداکارا"><label>شماره تماس تعمیرگاه</label><input id="sPhone" placeholder="شماره تماس"><label>نشانی</label><textarea id="sAddress" placeholder="نشانی تعمیرگاه"></textarea><label>شماره کارت</label><input id="sCard" placeholder="شماره کارت"><label>شماره شبا</label><input id="sSheba" placeholder="IR..."><button class="primary" onclick="saveSettings()">ذخیره اطلاعات تعمیرگاه</button><p class="muted">امکان بارگذاری لوگو و استفاده از اطلاعات در سربرگ فاکتور در مرحله طراحی فاکتور اضافه می‌شود.</p></div></section>
+<section id="backup" class="page hidden"><div class="card"><h2>پشتیبان‌گیری و بازیابی</h2><p class="muted">این نسخه از اطلاعات مشتریان، خودروها، سوابق تعمیرات و تنظیمات تعمیرگاه پشتیبان می‌گیرد. یادداشت‌های روزانه عمداً در پشتیبان قرار نمی‌گیرند.</p><button class="primary" onclick="backup()">دریافت فایل پشتیبان</button><hr><input type="file" id="restoreFile" accept=".json,application/json"><button class="secondary" style="width:100%" onclick="restoreFromBrowser()">بازیابی از فایل انتخاب‌شده</button><p class="muted">در نسخه APK، انتخاب محل ذخیره و بازکردن فایل از طریق افزونه اندروید نیز فعال خواهد شد.</p></div></section>
+<footer>مزداکارا V2 | نسخه پایه در حال توسعه</footer>
 </main>
-
 <script>
-const KEY='mazda_kara_customers_v1';
-let customers=[];
-try{customers=JSON.parse(localStorage.getItem(KEY)||'[]')}
-catch(e){customers=[]}
-
-function save(){
- localStorage.setItem(KEY,JSON.stringify(customers));
- render();
-}
-
-function addCustomer(){
- const name=document.getElementById('name').value.trim();
- const phone=document.getElementById('phone').value.trim();
- const car=document.getElementById('car').value.trim();
- const plate=document.getElementById('plate').value.trim();
-
- if(!name||!phone){
-  alert('نام و شماره تماس را وارد کن.');
-  return;
- }
-
- customers.push({
-  id:Date.now(),
-  name,phone,car,plate,
-  repairs:[]
- });
- save();
- ['name','phone','car','plate'].forEach(id=>document.getElementById(id).value='');
- alert('مشتری با موفقیت ثبت شد.');
-}
-
-function addRepair(id){
- const c=customers.find(x=>x.id===id);
- if(!c)return;
- const date=prompt('تاریخ تعمیر:');
- if(date===null)return;
- const description=prompt('شرح تعمیرات:');
- if(!description)return;
- const cost=prompt('هزینه تعمیر (ریال):','0');
- c.repairs.push({
-  date,description,cost:cost||'0'
- });
- save();
-}
-
-function render(){
- const q=document.getElementById('search').value.trim().toLowerCase();
- const box=document.getElementById('customers');
- box.innerHTML='';
- const found=customers.filter(c=>
-  [c.name,c.phone,c.car,c.plate].some(v=>(v||'').toLowerCase().includes(q))
- );
- if(!found.length){
-  box.textContent='مشتری‌ای پیدا نشد.';
-  return;
- }
- found.forEach(c=>{
-  const div=document.createElement('div');
-  div.className='customer';
-  const title=document.createElement('strong');
-  title.textContent=c.name;
-  div.appendChild(title);
-  const info=document.createElement('p');
-  info.className='small';
-  info.textContent='تماس: '+c.phone+' | خودرو: '+(c.car||'-')+' | پلاک: '+(c.plate||'-');
-  div.appendChild(info);
-  const history=document.createElement('p');
-  history.className='small';
-  history.textContent='تعداد سوابق تعمیر: '+c.repairs.length;
-  div.appendChild(history);
-  const actions=document.createElement('div');
-  actions.className='actions';
-  const add=document.createElement('button');
-  add.className='secondary';
-  add.textContent='ثبت تعمیر جدید';
-  add.onclick=()=>addRepair(c.id);
-  const show=document.createElement('button');
-  show.className='secondary';
-  show.textContent='مشاهده سوابق';
-  show.onclick=()=>showRepairs(c.id);
-  const del=document.createElement('button');
-  del.className='danger';
-  del.textContent='حذف';
-  del.onclick=()=>{
-   if(confirm('مشتری و تمام سوابقش حذف شود؟')){
-    customers=customers.filter(x=>x.id!==c.id);
-    save();
-   }
-  };
-  actions.append(add,show,del);
-  div.appendChild(actions);
-  box.appendChild(div);
- });
-}
-
-function showRepairs(id){
- const c=customers.find(x=>x.id===id);
- if(!c)return;
- if(!c.repairs.length){
-  alert('هنوز سابقه تعمیراتی ثبت نشده.');
-  return;
- }
- alert(c.repairs.map((r,i)=>
-  (i+1)+') تاریخ: '+r.date+
-  '\nشرح: '+r.description+
-  '\nهزینه: '+r.cost+' ریال'
- ).join('\n\n'));
-}
-
-
-async function backup(){
- alert('تابع پشتیبان‌گیری اجرا شد');
- try{
-  const bridge = window.Capacitor?.Plugins?.FileBridge;
-
-  if(!bridge){
-   alert('اتصال به سیستم ذخیره‌سازی اندروید برقرار نیست.');
-   return;
-  }
-
-  const json = JSON.stringify(customers,null,2);
-
-  const result = await bridge.saveFile({
-   content: json
-  });
-
-  alert('پشتیبان با موفقیت ذخیره شد.');
-
- }catch(e){
-  if(e.message && e.message.includes('لغو')){
-   return;
-  }
-  alert('خطا در ذخیره پشتیبان: '+e.message);
- }
-}
-
-function emailBackup() {
-  const backup = new Blob(
-    [JSON.stringify(customers, null, 2)],
-    { type: 'application/json' }
-  );
-
-  const url = URL.createObjectURL(backup);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'mazda-kara-backup.json';
-  a.click();
-
-  URL.revokeObjectURL(url);
-
-  alert('فایل پشتیبان آماده شد. آن را در Gmail برای خودت ارسال کن.');
-}
-
-
-async function restore(){
- try{
-  const bridge = window.Capacitor?.Plugins?.FileBridge;
-
-  if(!bridge){
-   alert('اتصال به سیستم بازیابی اندروید برقرار نیست.');
-   return;
-  }
-
-  const result = await bridge.openFile();
-
-  if(!result || typeof result.content !== 'string'){
-   throw new Error('محتوای فایل قابل خواندن نیست.');
-  }
-
-  const imported = JSON.parse(result.content);
-
-  if(!Array.isArray(imported)){
-   throw new Error('ساختار فایل پشتیبان معتبر نیست.');
-  }
-
-  const valid = imported.every(c=>
-   c &&
-   typeof c.name === 'string' &&
-   typeof c.phone === 'string' &&
-   Array.isArray(c.repairs)
-  );
-
-  if(!valid){
-   throw new Error('اطلاعات فایل پشتیبان معتبر نیست.');
-  }
-
-  if(!confirm('اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟')){
-   return;
-  }
-
-  localStorage.setItem(KEY,JSON.stringify(imported));
-  customers = imported;
-  render();
-
-  alert('اطلاعات با موفقیت بازیابی شد.');
-
- }catch(e){
-  if(e.message && e.message.includes('لغو')){
-   return;
-  }
-  alert('خطا در بازنشانی: '+e.message);
- }
-}
- render();
+const DBKEY='mazda_kara_v2_db';
+const NOTEKEY='mazda_kara_v2_notes';
+const fresh=()=>({customers:[],settings:{name:'مزداکارا',phone:'',address:'',card:'',sheba:''}});
+let db=fresh(),notes=[];
+try{const x=JSON.parse(localStorage.getItem(DBKEY)||'null');if(x&&Array.isArray(x.customers))db={...fresh(),...x}}catch(e){}
+try{const x=JSON.parse(localStorage.getItem(NOTEKEY)||'[]');if(Array.isArray(x))notes=x}catch(e){}
+const el=id=>document.getElementById(id);
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+function persist(){localStorage.setItem(DBKEY,JSON.stringify(db));renderAll()}
+function showPage(id){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));el(id).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='customers')renderCustomers();if(id==='repairs')renderRepairs();if(id==='notes')renderNotes();if(id==='settings')loadSettings()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+function addCustomer(){let name=el('cName').value.trim(),phone=el('cPhone').value.trim();if(!name||!phone){alert('نام و شماره تماس الزامی است.');return}db.customers.push({id:Date.now(),name,phone,car:el('cCar').value.trim(),plate:el('cPlate').value.trim(),engine:el('cEngine').value.trim(),desc:el('cDesc').value.trim(),repairs:[],createdAt:new Date().toISOString()});['cName','cPhone','cCar','cPlate','cEngine','cDesc'].forEach(i=>el(i).value='');persist();alert('مشتری ثبت شد.')}
+function renderCustomers(){let q=(el('customerSearch').value||'').trim().toLowerCase(),box=el('customerList');box.innerHTML='';let list=db.customers.filter(c=>[c.name,c.phone,c.car,c.plate,c.engine].some(v=>(v||'').toLowerCase().includes(q)));if(!list.length){box.textContent='موردی پیدا نشد.';return}list.forEach(c=>{let d=document.createElement('div');d.className='item';let t=document.createElement('strong');t.textContent=c.name;d.append(t);let p=document.createElement('p');p.className='muted';p.textContent=`تماس: ${c.phone} | خودرو: ${c.car||'-'} | پلاک: ${c.plate||'-'} | موتور: ${c.engine||'-'}`;d.append(p);let a=document.createElement('div');a.className='row';let r=document.createElement('button');r.className='secondary';r.textContent='ثبت تعمیر';r.onclick=()=>newRepair(c.id);let h=document.createElement('button');h.className='secondary';h.textContent='مشاهده سوابق';h.onclick=()=>{showPage('repairs');renderRepairs(c.id)};let e=document.createElement('button');e.className='secondary';e.textContent='ویرایش';e.onclick=()=>editCustomer(c.id);let del=document.createElement('button');del.className='danger';del.textContent='حذف';del.onclick=()=>{if(confirm('مشتری و سوابق تعمیرش حذف شود؟')){db.customers=db.customers.filter(x=>x.id!==c.id);persist()}};a.append(r,h,e,del);d.append(a);box.append(d)})}
+function editCustomer(id){let c=db.customers.find(x=>x.id===id);if(!c)return;let name=prompt('نام مشتری',c.name);if(name===null)return;let phone=prompt('شماره تماس',c.phone);if(phone===null)return;let car=prompt('مدل خودرو',c.car||'');if(car===null)return;let plate=prompt('شماره پلاک',c.plate||'');if(plate===null)return;let engine=prompt('شماره موتور',c.engine||'');if(engine===null)return;c.name=name.trim();c.phone=phone.trim();c.car=car.trim();c.plate=plate.trim();c.engine=engine.trim();persist()}
+function newRepair(id){let c=db.customers.find(x=>x.id===id);if(!c)return;let date=prompt('تاریخ تعمیر (مثلاً ۱۴۰۵/۱۰/۰۸)',new Date().toLocaleDateString('fa-IR'));if(date===null)return;let description=prompt('شرح تعمیرات:');if(!description)return;let cost=prompt('اجرت تعمیر به ریال','0');if(cost===null)return;c.repairs.push({id:Date.now(),date,description,cost:Number(String(cost).replace(/[^\d]/g,''))||0,createdAt:new Date().toISOString()});persist();alert('سابقه تعمیر ثبت شد.')}
+function renderRepairs(customerId){let box=el('repairList');box.innerHTML='';let rows=[];db.customers.forEach(c=>{if(customerId&&c.id!==customerId)return;(c.repairs||[]).forEach(r=>rows.push({c,r}))});rows.sort((a,b)=>(b.r.id||0)-(a.r.id||0));if(!rows.length){box.textContent='هنوز سابقه‌ای ثبت نشده است.';return}rows.forEach(({c,r})=>{let d=document.createElement('div');d.className='item';let s=document.createElement('strong');s.textContent=c.name+' — '+(c.car||'خودرو نامشخص');let p=document.createElement('p');p.className='muted';p.textContent=`${r.date} | ${r.description} | اجرت: ${Number(r.cost||0).toLocaleString('fa-IR')} ریال`;d.append(s,p);box.append(d)})}
+function addNote(){let title=el('noteTitle').value.trim(),body=el('noteBody').value.trim();if(!title&&!body){alert('عنوان یا متن یادداشت را وارد کنید.');return}notes.unshift({id:Date.now(),title,body,createdAt:new Date().toISOString()});localStorage.setItem(NOTEKEY,JSON.stringify(notes));el('noteTitle').value='';el('noteBody').value='';renderNotes()}
+function renderNotes(){let box=el('noteList');box.innerHTML='';if(!notes.length){box.textContent='یادداشتی ثبت نشده است.';return}notes.forEach(n=>{let d=document.createElement('div');d.className='item';let s=document.createElement('strong');s.textContent=n.title||'یادداشت';let p=document.createElement('p');p.className='muted';p.textContent=n.body;let b=document.createElement('button');b.className='danger';b.textContent='حذف یادداشت';b.onclick=()=>{notes=notes.filter(x=>x.id!==n.id);localStorage.setItem(NOTEKEY,JSON.stringify(notes));renderNotes()};d.append(s,p,b);box.append(d)})}
+function loadSettings(){let s=db.settings||fresh().settings;el('sName').value=s.name||'';el('sPhone').value=s.phone||'';el('sAddress').value=s.address||'';el('sCard').value=s.card||'';el('sSheba').value=s.sheba||''}
+function saveSettings(){db.settings={name:el('sName').value.trim(),phone:el('sPhone').value.trim(),address:el('sAddress').value.trim(),card:el('sCard').value.trim(),sheba:el('sSheba').value.trim()};el('shopTitle').textContent=db.settings.name||'مزداکارا';persist();alert('اطلاعات تعمیرگاه ذخیره شد.')}
+function backup(){let payload={format:'mazda-kara-v2',version:2,createdAt:new Date().toISOString(),data:db};let blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mazda-kara-v2-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function restoreFromBrowser(){let f=el('restoreFile').files[0];if(!f){alert('ابتدا فایل پشتیبان را انتخاب کنید.');return}let reader=new FileReader();reader.onload=()=>{try{let x=JSON.parse(reader.result);if(x.format!=='mazda-kara-v2'||!x.data||!Array.isArray(x.data.customers))throw Error('ساختار فایل پشتیبان معتبر نیست.');if(!confirm('اطلاعات فعلی با نسخه پشتیبان جایگزین شود؟'))return;db={...fresh(),...x.data};persist();alert('بازیابی انجام شد.')}catch(e){alert('خطا در بازیابی: '+e.message)}};reader.readAsText(f)}
+function quickFind(){let q=el('quickSearch').value.trim().toLowerCase(),box=el('quickResults');box.innerHTML='';db.customers.filter(c=>[c.name,c.phone,c.car,c.plate].some(v=>(v||'').toLowerCase().includes(q))).slice(0,8).forEach(c=>{let d=document.createElement('div');d.className='item';d.textContent=c.name+' | '+c.phone+' | '+(c.car||'-');d.onclick=()=>{showPage('customers');el('customerSearch').value=c.name;renderCustomers()};box.append(d)})}
+function renderAll(){el('countCustomers').textContent=fa(db.customers.length);el('countRepairs').textContent=fa(db.customers.reduce((n,c)=>n+(c.repairs||[]).length,0));el('countNotes').textContent=fa(notes.length);el('shopTitle').textContent=db.settings.name||'مزداکارا';if(!el('customers').classList.contains('hidden'))renderCustomers();if(!el('repairs').classList.contains('hidden'))renderRepairs();if(!el('notes').classList.contains('hidden'))renderNotes()}
+renderAll();
 </script>
 </body>
 </html>
