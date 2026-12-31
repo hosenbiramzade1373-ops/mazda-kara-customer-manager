@@ -106,6 +106,26 @@ footer{text-align:center;color:#839096;font-size:11px;padding:15px}
 <div class="card">
 <h2>سوابق تعمیرات</h2>
 <p class="muted">برای ثبت تعمیر، مشتری را از فهرست مشتریان انتخاب کنید.</p>
+
+<div id="repairEditForm" class="item hidden">
+<h3>ویرایش سابقه تعمیر</h3>
+
+<input type="hidden" id="repairEditCustomerId">
+<input type="hidden" id="repairEditId">
+
+<label>تاریخ تعمیر</label>
+<input id="repairEditDate" placeholder="تاریخ تعمیر">
+
+<label>شرح تعمیرات</label>
+<textarea id="repairEditDescription" placeholder="شرح تعمیرات"></textarea>
+
+<label>اجرت تعمیر به تومان</label>
+<input id="repairEditCost" type="number" inputmode="numeric" placeholder="مبلغ اجرت">
+
+<button class="primary" onclick="saveRepairEdit()">ذخیره تغییرات</button>
+<button class="secondary" style="width:100%;margin-top:8px" onclick="cancelRepairEdit()">انصراف از ویرایش</button>
+</div>
+
 <div id="repairList"></div>
 </div>
 </section>
@@ -433,6 +453,7 @@ function newRepair(id){
  alert('سابقه تعمیر ثبت شد. اجرت: '+money(cost));
 }
 
+
 function editRepair(customerId,repairId){
  let c=db.customers.find(x=>x.id===customerId);
  if(!c)return;
@@ -440,21 +461,64 @@ function editRepair(customerId,repairId){
  let r=(c.repairs||[]).find(x=>x.id===repairId);
  if(!r)return;
 
- let date=prompt('تاریخ تعمیر',r.date||'');
- if(date===null)return;
+ el('repairEditCustomerId').value=String(customerId);
+ el('repairEditId').value=String(repairId);
 
- let description=prompt('شرح تعمیرات',r.description||'');
- if(description===null)return;
+ el('repairEditDate').value=r.date||'';
+ el('repairEditDescription').value=r.description||'';
+ el('repairEditCost').value=String(r.cost||0);
 
- let cost=prompt('اجرت به تومان',String(r.cost||0));
- if(cost===null)return;
+ el('repairEditForm').classList.remove('hidden');
 
- r.date=date.trim();
- r.description=description.trim();
- r.cost=parseAmount(cost);
+ el('repairEditForm').scrollIntoView({
+  behavior:'smooth',
+  block:'center'
+ });
+}
+
+function saveRepairEdit(){
+ let customerId=Number(el('repairEditCustomerId').value);
+ let repairId=Number(el('repairEditId').value);
+
+ let c=db.customers.find(x=>x.id===customerId);
+ if(!c)return;
+
+ let r=(c.repairs||[]).find(x=>x.id===repairId);
+ if(!r)return;
+
+ let date=el('repairEditDate').value.trim();
+ let description=el('repairEditDescription').value.trim();
+ let cost=parseAmount(el('repairEditCost').value);
+
+ if(!date){
+  alert('تاریخ تعمیر را وارد کنید.');
+  return;
+ }
+
+ if(!description){
+  alert('شرح تعمیرات را وارد کنید.');
+  return;
+ }
+
+ r.date=date;
+ r.description=description;
+ r.cost=cost;
 
  persist();
- alert('سابقه تعمیر ویرایش شد.');
+
+ cancelRepairEdit();
+
+ alert('سابقه تعمیر با موفقیت ویرایش شد.');
+}
+
+function cancelRepairEdit(){
+ el('repairEditCustomerId').value='';
+ el('repairEditId').value='';
+ el('repairEditDate').value='';
+ el('repairEditDescription').value='';
+ el('repairEditCost').value='';
+
+ el('repairEditForm').classList.add('hidden');
 }
 
 function deleteRepair(customerId,repairId){
@@ -464,6 +528,14 @@ function deleteRepair(customerId,repairId){
  if(!c)return;
 
  c.repairs=(c.repairs||[]).filter(r=>r.id!==repairId);
+
+ if(
+  el('repairEditCustomerId').value===String(customerId)&&
+  el('repairEditId').value===String(repairId)
+ ){
+  cancelRepairEdit();
+ }
+
  persist();
 }
 
