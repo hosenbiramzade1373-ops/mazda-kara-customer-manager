@@ -303,7 +303,7 @@ function isValidJalaliDate(value){
   );
 
   for(let d=19;d<=22;d++){
-   let date=new Date(Date.UTC(year+621,2,d));
+   let date=new Date(Date.UTC(year+622,2,d));
    let parts=formatter.formatToParts(date);
 
    let p={};
@@ -512,7 +512,7 @@ function saveNewRepair(){
  let c=db.customers.find(x=>x.id===customerId);
  if(!c)return;
 
- let date=new Date().toLocaleDateString('fa-IR');
+let date=new Date().toLocaleDateString('fa-IR');
  let description=el('repairEditDescription').value.trim();
  let cost=parseAmount(el('repairEditCost').value);
 
