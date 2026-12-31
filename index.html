@@ -38,6 +38,10 @@ button{border:0;border-radius:8px;padding:11px 13px;cursor:pointer;font:inherit}
 .stat b{display:block;font-size:20px;margin-top:7px;color:var(--green)}
 hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .notice{background:#f5f8f8;border-radius:9px;padding:11px;color:#53656d;font-size:12px;line-height:1.9}
+.checkline{display:flex;align-items:center;gap:9px;padding:9px 0;font-size:12px;color:#40535c}
+.checkline input{width:19px;height:19px;margin:0;accent-color:var(--green)}
+.bank-title{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bank-title strong{font-size:14px}
 footer{text-align:center;color:#839096;font-size:11px;padding:15px}
 @media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
 </style>
@@ -129,18 +133,50 @@ footer{text-align:center;color:#839096;font-size:11px;padding:15px}
 <input id="sPhone" placeholder="شماره تماس">
 <label>نشانی</label>
 <textarea id="sAddress" placeholder="نشانی تعمیرگاه"></textarea>
-<label>شماره کارت</label>
-<input id="sCard" placeholder="شماره کارت">
-<label>شماره شبا</label>
-<input id="sSheba" placeholder="IR...">
 <button class="primary" onclick="saveSettings()">ذخیره اطلاعات تعمیرگاه</button>
+</div>
+
+<div class="card">
+<h2>مدیریت حساب‌های بانکی</h2>
+<p class="muted">می‌توانی چند حساب بانکی ثبت کنی و برای هر حساب، نحوه استفاده از آن را جداگانه مشخص کنی.</p>
+
+<div id="bankList"></div>
+
+<hr>
+<h3 id="bankFormTitle">افزودن حساب بانکی جدید</h3>
+
+<input id="bTitle" placeholder="عنوان حساب یا نام بانک">
+<input id="bOwner" placeholder="نام صاحب حساب">
+<label>شماره کارت</label>
+<input id="bCard" type="tel" inputmode="numeric" placeholder="شماره ۱۶ رقمی کارت">
+<label>شماره شبا</label>
+<input id="bSheba" placeholder="IR...">
+
+<div class="notice">
+<strong>تنظیمات استفاده از این حساب</strong>
+
+<label class="checkline">
+<input type="checkbox" id="bShowInvoice" checked>
+نمایش این حساب در فاکتور
+</label>
+
+<label class="checkline">
+<input type="checkbox" id="bReceive" checked>
+قابل انتخاب برای ثبت دریافت وجه
+</label>
+</div>
+
+<input type="hidden" id="bEditId">
+
+<button class="primary" onclick="saveBankAccount()">ذخیره حساب بانکی</button>
+<button class="secondary hidden" id="cancelBankEdit" style="width:100%;margin-top:8px" onclick="resetBankForm()">انصراف از ویرایش</button>
 </div>
 </section>
 
 <section id="backup" class="page hidden">
 <div class="card">
 <h2>پشتیبان‌گیری و بازیابی</h2>
-<p class="muted">پشتیبان شامل مشتریان، خودروها، سوابق تعمیرات و تنظیمات تعمیرگاه است. یادداشت‌های روزانه در فایل پشتیبان قرار نمی‌گیرند.</p>
+<p class="muted">پشتیبان شامل مشتریان، خودروها، سوابق تعمیرات و تمام تنظیمات تعمیرگاه از جمله حساب‌های بانکی است. یادداشت‌های روزانه در فایل پشتیبان قرار نمی‌گیرند.</p>
 <button class="primary" onclick="backup()">دریافت فایل پشتیبان</button>
 <hr>
 <input type="file" id="restoreFile" accept=".json,application/json">
@@ -157,14 +193,44 @@ const NOTEKEY='mazda_kara_v2_notes';
 
 const fresh=()=>({
  customers:[],
- settings:{name:'مزداکارا',phone:'',address:'',card:'',sheba:''}
+ settings:{
+  name:'مزداکارا',
+  phone:'',
+  address:'',
+  card:'',
+  sheba:'',
+  bankAccounts:[]
+ }
 });
 
 let db=fresh(),notes=[];
 
 try{
  const x=JSON.parse(localStorage.getItem(DBKEY)||'null');
- if(x&&Array.isArray(x.customers))db={...fresh(),...x};
+ if(x&&Array.isArray(x.customers)){
+  db={...fresh(),...x};
+  db.settings={...fresh().settings,...(x.settings||{})};
+
+  // انتقال شماره کارت و شبای قدیمی به ساختار حساب‌های جدید
+  if(!Array.isArray(db.settings.bankAccounts)){
+   db.settings.bankAccounts=[];
+  }
+
+  if(
+   db.settings.bankAccounts.length===0 &&
+   (db.settings.card||db.settings.sheba)
+  ){
+   db.settings.bankAccounts.push({
+    id:Date.now(),
+    title:'حساب قبلی',
+    owner:'',
+    card:db.settings.card||'',
+    sheba:db.settings.sheba||'',
+    showOnInvoice:true,
+    receiveEnabled:true
+   });
+  }
+ }
 }catch(e){}
 
 try{
@@ -174,26 +240,22 @@ try{
 
 const el=id=>document.getElementById(id);
 
-// تبدیل ارقام فارسی و عربی به انگلیسی
 function normalizeDigits(value){
  return String(value??'')
  .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
  .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 }
 
-// تبدیل مبلغ ورودی به عدد صحیح
 function parseAmount(value){
  const normalized=normalizeDigits(value);
  const digits=normalized.replace(/[^\d]/g,'');
  return digits?Number(digits):0;
 }
 
-// نمایش اعداد فارسی
 function fa(n){
  return String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 }
 
-// نمایش مبلغ به تومان
 function money(n){
  return Number(n||0).toLocaleString('fa-IR')+' تومان';
 }
@@ -343,15 +405,11 @@ function renderCustomers(){
  });
 }
 
-
 function newRepair(id){
  let c=db.customers.find(x=>x.id===id);
  if(!c)return;
 
- let date=prompt(
-  'تاریخ تعمیر',
-  new Date().toLocaleDateString('fa-IR')
- );
+ let date=prompt('تاریخ تعمیر',new Date().toLocaleDateString('fa-IR'));
  if(date===null)return;
 
  let description=prompt('شرح تعمیرات:');
@@ -528,21 +586,175 @@ function loadSettings(){
  el('sName').value=s.name||'';
  el('sPhone').value=s.phone||'';
  el('sAddress').value=s.address||'';
- el('sCard').value=s.card||'';
- el('sSheba').value=s.sheba||'';
+
+ renderBankAccounts();
 }
 
 function saveSettings(){
- db.settings={
-  name:el('sName').value.trim(),
-  phone:el('sPhone').value.trim(),
-  address:el('sAddress').value.trim(),
-  card:normalizeDigits(el('sCard').value.trim()),
-  sheba:el('sSheba').value.trim()
- };
+ db.settings=db.settings||fresh().settings;
+
+ db.settings.name=el('sName').value.trim();
+ db.settings.phone=normalizeDigits(el('sPhone').value.trim());
+ db.settings.address=el('sAddress').value.trim();
+
+ // شماره‌های بانکی در بخش جداگانه مدیریت می‌شوند
+ if(!Array.isArray(db.settings.bankAccounts)){
+  db.settings.bankAccounts=[];
+ }
 
  persist();
  alert('اطلاعات تعمیرگاه ذخیره شد.');
+}
+
+function bankAccounts(){
+ db.settings=db.settings||fresh().settings;
+ if(!Array.isArray(db.settings.bankAccounts)){
+  db.settings.bankAccounts=[];
+ }
+ return db.settings.bankAccounts;
+}
+
+function resetBankForm(){
+ ['bTitle','bOwner','bCard','bSheba','bEditId'].forEach(id=>{
+  el(id).value='';
+ });
+
+ el('bShowInvoice').checked=true;
+ el('bReceive').checked=true;
+ el('bankFormTitle').textContent='افزودن حساب بانکی جدید';
+ el('cancelBankEdit').classList.add('hidden');
+}
+
+function saveBankAccount(){
+ let title=el('bTitle').value.trim();
+ let owner=el('bOwner').value.trim();
+ let card=normalizeDigits(el('bCard').value.trim());
+ let sheba=normalizeDigits(el('bSheba').value.trim()).toUpperCase();
+
+ if(!title){
+  alert('عنوان حساب یا نام بانک را وارد کنید.');
+  return;
+ }
+
+ if(!card&&!sheba){
+  alert('حداقل شماره کارت یا شماره شبا را وارد کنید.');
+  return;
+ }
+
+ let accounts=bankAccounts();
+ let editId=el('bEditId').value;
+
+ let data={
+  title,
+  owner,
+  card,
+  sheba,
+  showOnInvoice:el('bShowInvoice').checked,
+  receiveEnabled:el('bReceive').checked
+ };
+
+ if(editId){
+  let account=accounts.find(x=>String(x.id)===editId);
+  if(!account)return;
+
+  Object.assign(account,data);
+ }else{
+  accounts.push({
+   id:Date.now(),
+   ...data
+  });
+ }
+
+ persist();
+ resetBankForm();
+ renderBankAccounts();
+ alert(editId?'حساب بانکی ویرایش شد.':'حساب بانکی ثبت شد.');
+}
+
+function editBankAccount(id){
+ let account=bankAccounts().find(x=>x.id===id);
+ if(!account)return;
+
+ el('bTitle').value=account.title||'';
+ el('bOwner').value=account.owner||'';
+ el('bCard').value=account.card||'';
+ el('bSheba').value=account.sheba||'';
+ el('bShowInvoice').checked=account.showOnInvoice!==false;
+ el('bReceive').checked=account.receiveEnabled!==false;
+ el('bEditId').value=String(account.id);
+
+ el('bankFormTitle').textContent='ویرایش حساب بانکی';
+ el('cancelBankEdit').classList.remove('hidden');
+
+ el('bankFormTitle').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function deleteBankAccount(id){
+ if(!confirm('این حساب بانکی حذف شود؟'))return;
+
+ db.settings.bankAccounts=bankAccounts().filter(x=>x.id!==id);
+
+ if(String(el('bEditId').value)===String(id)){
+  resetBankForm();
+ }
+
+ persist();
+ renderBankAccounts();
+}
+
+function renderBankAccounts(){
+ let box=el('bankList');
+ if(!box)return;
+
+ box.innerHTML='';
+ let accounts=bankAccounts();
+
+ if(!accounts.length){
+  box.innerHTML='<div class="notice">هنوز حساب بانکی ثبت نشده است.</div>';
+  return;
+ }
+
+ accounts.forEach(account=>{
+  let d=document.createElement('div');
+  d.className='item';
+
+  let title=document.createElement('strong');
+  title.textContent=account.title||'حساب بانکی';
+  d.append(title);
+
+  let info=document.createElement('p');
+  info.className='muted';
+  info.textContent=
+   'صاحب حساب: '+(account.owner||'-')+
+   '\nشماره کارت: '+(account.card||'ثبت نشده')+
+   '\nشماره شبا: '+(account.sheba||'ثبت نشده');
+  info.style.whiteSpace='pre-line';
+  d.append(info);
+
+  let status=document.createElement('p');
+  status.className='muted';
+  status.textContent=
+   'نمایش در فاکتور: '+(account.showOnInvoice!==false?'فعال':'غیرفعال')+
+   ' | انتخاب برای دریافت وجه: '+(account.receiveEnabled!==false?'فعال':'غیرفعال');
+  d.append(status);
+
+  let actions=document.createElement('div');
+  actions.className='row';
+
+  let edit=document.createElement('button');
+  edit.className='secondary';
+  edit.textContent='ویرایش حساب';
+  edit.onclick=()=>editBankAccount(account.id);
+
+  let del=document.createElement('button');
+  del.className='danger';
+  del.textContent='حذف حساب';
+  del.onclick=()=>deleteBankAccount(account.id);
+
+  actions.append(edit,del);
+  d.append(actions);
+  box.append(d);
+ });
 }
 
 function backup(){
@@ -595,11 +807,32 @@ function restoreFromBrowser(){
    if(!confirm('اطلاعات فعلی با نسخه پشتیبان جایگزین شود؟'))return;
 
    db={...fresh(),...x.data};
+   db.settings={...fresh().settings,...(x.data.settings||{})};
 
    db.customers=db.customers.map(c=>({
     ...c,
     repairs:Array.isArray(c.repairs)?c.repairs:[]
    }));
+
+   // سازگاری با نسخه‌های پشتیبان قدیمی
+   if(!Array.isArray(db.settings.bankAccounts)){
+    db.settings.bankAccounts=[];
+   }
+
+   if(
+    db.settings.bankAccounts.length===0 &&
+    (db.settings.card||db.settings.sheba)
+   ){
+    db.settings.bankAccounts.push({
+     id:Date.now(),
+     title:'حساب قبلی',
+     owner:'',
+     card:db.settings.card||'',
+     sheba:db.settings.sheba||'',
+     showOnInvoice:true,
+     receiveEnabled:true
+    });
+   }
 
    persist();
    alert('بازیابی با موفقیت انجام شد.');
@@ -650,6 +883,7 @@ function renderAll(){
  if(!el('customers').classList.contains('hidden'))renderCustomers();
  if(!el('repairs').classList.contains('hidden'))renderRepairs();
  if(!el('notes').classList.contains('hidden'))renderNotes();
+ if(!el('settings').classList.contains('hidden'))renderBankAccounts();
 }
 
 renderAll();
