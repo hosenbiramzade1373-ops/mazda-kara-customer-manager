@@ -113,7 +113,7 @@ footer{text-align:center;color:#839096;font-size:11px;padding:15px}
 <input type="hidden" id="repairEditCustomerId">
 <input type="hidden" id="repairEditId">
 
-<label>تاریخ تعمیر</label>
+<label id="repairEditDateLabel">تاریخ تعمیر</label>
 <input id="repairEditDate" placeholder="تاریخ تعمیر">
 
 <label>شرح تعمیرات</label>
@@ -425,34 +425,67 @@ function renderCustomers(){
  });
 }
 
+
 function newRepair(id){
  let c=db.customers.find(x=>x.id===id);
  if(!c)return;
 
- let date=prompt('تاریخ تعمیر',new Date().toLocaleDateString('fa-IR'));
- if(date===null)return;
+ showPage('repairs');
 
- let description=prompt('شرح تعمیرات:');
- if(description===null||!description.trim())return;
+ el('repairEditCustomerId').value=String(id);
+ el('repairEditId').value='';
 
- let costText=prompt('اجرت تعمیر به تومان','0');
- if(costText===null)return;
+ el('repairEditDate').value=new Date().toLocaleDateString('fa-IR');
 
- let cost=parseAmount(costText);
+ el('repairEditDateLabel').classList.add('hidden');
+ el('repairEditDate').classList.add('hidden');
+
+ el('repairEditDescription').value='';
+ el('repairEditCost').value='0';
+
+ el('repairEditForm').classList.remove('hidden');
+
+ el('repairEditForm').querySelector('h3').textContent='ثبت سابقه تعمیر';
+
+ let btn=el('repairEditForm').querySelector('.primary');
+ btn.textContent='ثبت سابقه تعمیر';
+ btn.setAttribute('onclick','saveNewRepair()');
+
+ el('repairEditForm').scrollIntoView({
+  behavior:'smooth',
+  block:'center'
+ });
+}
+
+function saveNewRepair(){
+ let customerId=Number(el('repairEditCustomerId').value);
+ let c=db.customers.find(x=>x.id===customerId);
+ if(!c)return;
+
+ let date=new Date().toLocaleDateString('fa-IR');
+ let description=el('repairEditDescription').value.trim();
+ let cost=parseAmount(el('repairEditCost').value);
+
+ if(!description){
+  alert('شرح تعمیرات را وارد کنید.');
+  return;
+ }
 
  c.repairs=c.repairs||[];
+
  c.repairs.push({
   id:Date.now(),
-  date:date.trim(),
-  description:description.trim(),
+  date:date,
+  description:description,
   cost:cost,
   createdAt:new Date().toISOString()
  });
 
  persist();
- alert('سابقه تعمیر ثبت شد. اجرت: '+money(cost));
-}
+ cancelRepairEdit();
 
+ alert('سابقه تعمیر با موفقیت ثبت شد.');
+}
 
 function editRepair(customerId,repairId){
  let c=db.customers.find(x=>x.id===customerId);
@@ -465,10 +498,18 @@ function editRepair(customerId,repairId){
  el('repairEditId').value=String(repairId);
 
  el('repairEditDate').value=r.date||'';
+
+ el('repairEditDateLabel').classList.remove('hidden');
+ el('repairEditDate').classList.remove('hidden');
+ 
  el('repairEditDescription').value=r.description||'';
  el('repairEditCost').value=String(r.cost||0);
-
- el('repairEditForm').classList.remove('hidden');
+ 
+el('repairEditForm').classList.remove('hidden');
+ el('repairEditForm').querySelector('h3').textContent='ویرایش سابقه تعمیر';
+let btn=el('repairEditForm').querySelector('.primary');
+btn.textContent='ذخیره تغییرات';
+btn.setAttribute('onclick','saveRepairEdit()');
 
  el('repairEditForm').scrollIntoView({
   behavior:'smooth',
@@ -517,6 +558,13 @@ function cancelRepairEdit(){
  el('repairEditDate').value='';
  el('repairEditDescription').value='';
  el('repairEditCost').value='';
+el('repairEditDateLabel').classList.add('hidden');
+el('repairEditDate').classList.add('hidden');
+ el('repairEditForm').querySelector('h3').textContent='ویرایش سابقه تعمیر';
+
+ let btn=el('repairEditForm').querySelector('.primary');
+ btn.textContent='ذخیره تغییرات';
+ btn.setAttribute('onclick','saveRepairEdit()');
 
  el('repairEditForm').classList.add('hidden');
 }
