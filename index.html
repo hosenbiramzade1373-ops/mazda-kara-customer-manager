@@ -271,7 +271,57 @@ function parseAmount(value){
  const digits=normalized.replace(/[^\d]/g,'');
  return digits?Number(digits):0;
 }
+ 
+function isValidJalaliDate(value){
+ let v=normalizeDigits(value).trim();
+ let m=v.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);
 
+ if(!m)return false;
+
+ let year=Number(m[1]);
+ let month=Number(m[2]);
+ let day=Number(m[3]);
+
+ if(year<1200||year>1600)return false;
+ if(month<1||month>12||day<1)return false;
+
+ if(month<=6)return day<=31;
+ if(month<=11)return day<=30;
+
+ if(day<=29)return true;
+ if(day>30)return false;
+
+ try{
+  let formatter=new Intl.DateTimeFormat(
+   'en-US-u-ca-persian-nu-latn',
+   {
+    year:'numeric',
+    month:'numeric',
+    day:'numeric',
+    timeZone:'UTC'
+   }
+  );
+
+  for(let d=19;d<=22;d++){
+   let date=new Date(Date.UTC(year+621,2,d));
+   let parts=formatter.formatToParts(date);
+
+   let p={};
+   parts.forEach(x=>p[x.type]=x.value);
+
+   if(
+    Number(p.year)===year&&
+    Number(p.month)===12&&
+    Number(p.day)===30
+   )return true;
+  }
+
+  return false;
+ }catch(e){
+  return false;
+ }
+}
+ 
 function fa(n){
  return String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 }
@@ -535,7 +585,11 @@ function saveRepairEdit(){
   alert('تاریخ تعمیر را وارد کنید.');
   return;
  }
-
+if(!isValidJalaliDate(date)){
+ alert('تاریخ وارد شده معتبر نیست. لطفاً تاریخ شمسی را به شکل ۱۴۰۵/۱۰/۱۰ وارد کنید.');
+ return;
+}
+ 
  if(!description){
   alert('شرح تعمیرات را وارد کنید.');
   return;
