@@ -598,10 +598,13 @@ function renderCustomers(){
   let actions=document.createElement('div');
   actions.className='row';
 
-  let add=document.createElement('button');
-  add.className='primary';
-  add.textContent='افزودن خودرو';
-  add.onclick=()=>addVehicle(c.id);
+  if(c.type==='company'){
+ let add=document.createElement('button');
+ add.className='primary';
+ add.textContent='افزودن خودرو';
+ add.onclick=()=>addVehicle(c.id);
+ actions.append(add);
+}
 
   let edit=document.createElement('button');
   edit.className='secondary';
@@ -613,7 +616,7 @@ function renderCustomers(){
   del.textContent='حذف مشتری';
   del.onclick=()=>deleteCustomer(c.id);
 
-  actions.append(add,edit,del);
+  actions.append(edit,del);
   d.append(actions);
 
   (c.vehicles||[]).forEach(v=>{
@@ -689,8 +692,8 @@ function newRepair(customerId,vehicleId){
  el('repairEditId').value='';
 
  el('repairEditDate').value=new Date().toLocaleDateString('fa-IR');
- el('repairEditDateLabel').classList.add('hidden');
- el('repairEditDate').classList.add('hidden');
+ el('repairEditDateLabel').classList.remove('hidden');
+el('repairEditDate').classList.remove('hidden');
 
  el('repairEditDescription').value='';
  el('repairEditCost').value='0';
@@ -718,7 +721,12 @@ function saveNewRepair(){
  let v=(c.vehicles||[]).find(x=>x.id===vehicleId);
  if(!v)return;
 
- let date=new Date().toLocaleDateString('fa-IR');
+let date=el('repairEditDate').value.trim();
+
+if(!date||!isValidJalaliDate(date)){
+ alert('تاریخ تعمیر معتبر نیست. تاریخ شمسی را بررسی کنید.');
+ return;
+}
  let description=el('repairEditDescription').value.trim();
  let cost=parseAmount(el('repairEditCost').value);
 
