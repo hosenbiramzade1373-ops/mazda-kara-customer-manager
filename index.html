@@ -107,8 +107,7 @@ footer{text-align:center;color:#839096;font-size:11px;padding:15px}
 <textarea id="cDesc" placeholder="توضیحات مربوط به مشتری یا شرکت"></textarea>
 
 <hr>
-<h3>خودروی اول (اختیاری)</h3>
-
+<h3>خودروی اول (الزامی)</h3>
 <label>مدل خودرو</label>
 <input id="cCar" placeholder="مثلاً مزدا ۳">
 
@@ -383,7 +382,6 @@ document.querySelectorAll('nav button').forEach(b=>{
  b.onclick=()=>showPage(b.dataset.page);
 });
 
-
 function addCustomer(){
  let type=el('cType').value;
  let name=el('cName').value.trim();
@@ -397,19 +395,21 @@ function addCustomer(){
  let car=el('cCar').value.trim();
  let plate=normalizeDigits(el('cPlate').value.trim());
  let engine=normalizeDigits(el('cEngine').value.trim());
+ let vehicleDesc=el('cVehicleDesc').value.trim();
 
- let vehicles=[];
-
- if(car||plate||engine||el('cVehicleDesc').value.trim()){
-  vehicles.push({
-   id:Date.now()+1,
-   car,
-   plate,
-   engine,
-   desc:el('cVehicleDesc').value.trim(),
-   repairs:[]
-  });
+ if(!car&&!plate){
+  alert('ثبت خودرو الزامی است. حداقل مدل خودرو یا شماره پلاک را وارد کنید.');
+  return;
  }
+
+ let vehicles=[{
+  id:Date.now()+1,
+  car,
+  plate,
+  engine,
+  desc:vehicleDesc,
+  repairs:[]
+ }];
 
  db.customers.push({
   id:Date.now(),
@@ -430,7 +430,7 @@ function addCustomer(){
  el('cType').value='individual';
 
  persist();
- alert('مشتری با موفقیت ثبت شد.');
+ alert('مشتری و خودروی اول با موفقیت ثبت شدند.');
 }
 
 function editCustomer(id){
@@ -474,6 +474,13 @@ function addVehicle(customerId){
  let c=db.customers.find(x=>x.id===customerId);
  if(!c)return;
 
+ c.vehicles=c.vehicles||[];
+
+ if(c.type!=='company'&&c.vehicles.length>=1){
+  alert('مشتری حقیقی فقط می‌تواند یک خودرو داشته باشد.');
+  return;
+ }
+
  let car=prompt('مدل خودرو');
  if(car===null)return;
 
@@ -491,8 +498,6 @@ function addVehicle(customerId){
   return;
  }
 
- c.vehicles=c.vehicles||[];
-
  c.vehicles.push({
   id:Date.now(),
   car:car.trim(),
@@ -503,7 +508,8 @@ function addVehicle(customerId){
  });
 
  persist();
- alert('خودرو به پرونده مشتری اضافه شد.');
+
+ alert('خودرو با موفقیت به پرونده مشتری اضافه شد.');
 }
 
 function editVehicle(customerId,vehicleId){
@@ -598,14 +604,20 @@ function renderCustomers(){
   let actions=document.createElement('div');
   actions.className='row';
 
-  if(c.type==='company'){
- let add=document.createElement('button');
- add.className='primary';
- add.textContent='افزودن خودرو';
- add.onclick=()=>addVehicle(c.id);
- actions.append(add);
-}
+    let vehicleCount=(c.vehicles||[]).length;
 
+  if(c.type==='company'||vehicleCount===0){
+   let add=document.createElement('button');
+   add.className='primary';
+
+   add.textContent=
+    c.type==='company'
+    ?'افزودن خودرو'
+    :'ثبت خودروی اولیه';
+
+   add.onclick=()=>addVehicle(c.id);
+   actions.append(add);
+  }
   let edit=document.createElement('button');
   edit.className='secondary';
   edit.textContent='ویرایش مشتری';
