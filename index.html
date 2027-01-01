@@ -139,22 +139,43 @@ footer{text-align:center;color:#839096;font-size:11px;padding:15px}
 <h3>ویرایش سابقه تعمیر</h3>
 
 <input type="hidden" id="repairEditCustomerId">
- <input type="hidden" id="repairEditVehicleId">
+<input type="hidden" id="repairEditVehicleId">
 <input type="hidden" id="repairEditId">
 
-<label id="repairEditDateLabel">تاریخ تعمیر</label>
-<input id="repairEditDate" placeholder="تاریخ تعمیر">
+<div id="repairFieldActions">
 
-<label>شرح تعمیرات</label>
-<textarea id="repairEditDescription" placeholder="شرح تعمیرات"></textarea>
+ <div class="item">
+  <label>تاریخ تعمیر (شمسی)</label>
+  <input id="repairEditDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۱۱">
+  <button class="primary" onclick="saveRepairField('date')">
+    ذخیره تاریخ
+  </button>
+</div>
+ 
+  <div class="item">
+    <label>شرح تعمیرات</label>
+    <textarea id="repairEditDescription" placeholder="شرح تعمیرات"></textarea>
+    <button class="primary" onclick="saveRepairField('description')">
+      ذخیره شرح تعمیرات
+    </button>
+  </div>
 
-<label>اجرت تعمیر به تومان</label>
-<input id="repairEditCost" type="number" inputmode="numeric" placeholder="مبلغ اجرت">
-
-<button class="primary" onclick="saveRepairEdit()">ذخیره تغییرات</button>
-<button class="secondary" style="width:100%;margin-top:8px" onclick="cancelRepairEdit()">انصراف از ویرایش</button>
+  <div class="item">
+    <label>اجرت تعمیر به تومان</label>
+    <input id="repairEditCost" type="number" inputmode="numeric" placeholder="مبلغ اجرت">
+    <button class="primary" onclick="saveRepairField('cost')">
+      ذخیره اجرت
+    </button>
+  </div>
 </div>
 
+<button id="newRepairSaveButton" class="primary hidden"
+onclick="saveNewRepair()">ثبت سابقه تعمیر</button>
+
+<button class="secondary" style="width:100%;margin-top:8px"
+onclick="cancelRepairEdit()">بستن ویرایش</button>
+</div>
+ 
 <div id="repairList"></div>
 </div>
 </section>
@@ -704,18 +725,14 @@ function newRepair(customerId,vehicleId){
  el('repairEditId').value='';
 
  el('repairEditDate').value=new Date().toLocaleDateString('fa-IR');
- el('repairEditDateLabel').classList.remove('hidden');
-el('repairEditDate').classList.remove('hidden');
-
  el('repairEditDescription').value='';
-el('repairEditCost').value='';
+ el('repairEditCost').value='';
+
+ el('repairFieldActions').classList.add('hidden');
+ el('newRepairSaveButton').classList.remove('hidden');
 
  el('repairEditForm').classList.remove('hidden');
  el('repairEditForm').querySelector('h3').textContent='ثبت سابقه تعمیر';
-
- let btn=el('repairEditForm').querySelector('.primary');
- btn.textContent='ثبت سابقه تعمیر';
- btn.setAttribute('onclick','saveNewRepair()');
 
  el('repairEditForm').scrollIntoView({
   behavior:'smooth',
@@ -778,23 +795,68 @@ function editRepair(customerId,vehicleId,repairId){
  el('repairEditId').value=String(repairId);
 
  el('repairEditDate').value=r.date||'';
- el('repairEditDateLabel').classList.remove('hidden');
- el('repairEditDate').classList.remove('hidden');
-
  el('repairEditDescription').value=r.description||'';
  el('repairEditCost').value=String(r.cost||0);
 
+ el('repairFieldActions').classList.remove('hidden');
+ el('newRepairSaveButton').classList.add('hidden');
+
  el('repairEditForm').classList.remove('hidden');
  el('repairEditForm').querySelector('h3').textContent='ویرایش سابقه تعمیر';
-
- let btn=el('repairEditForm').querySelector('.primary');
- btn.textContent='ذخیره تغییرات';
- btn.setAttribute('onclick','saveRepairEdit()');
 
  el('repairEditForm').scrollIntoView({
   behavior:'smooth',
   block:'center'
  });
+}
+ function saveRepairField(field){
+ let customerId=Number(el('repairEditCustomerId').value);
+ let vehicleId=Number(el('repairEditVehicleId').value);
+ let repairId=Number(el('repairEditId').value);
+
+ let c=db.customers.find(x=>x.id===customerId);
+ if(!c)return;
+
+ let v=(c.vehicles||[]).find(x=>x.id===vehicleId);
+ if(!v)return;
+
+ let r=(v.repairs||[]).find(x=>x.id===repairId);
+ if(!r)return;
+
+ if(field==='date'){
+  let date=el('repairEditDate').value.trim();
+
+  if(!date||!isValidJalaliDate(date)){
+   alert('تاریخ تعمیر معتبر نیست. تاریخ شمسی را بررسی کنید.');
+   return;
+  }
+
+  r.date=date;
+
+ }else if(field==='description'){
+  let description=el('repairEditDescription').value.trim();
+
+  if(!description){
+   alert('شرح تعمیرات را وارد کنید.');
+   return;
+  }
+
+  r.description=description;
+
+ }else if(field==='cost'){
+  r.cost=parseAmount(el('repairEditCost').value);
+
+ }else{
+  return;
+ }
+
+ persist();
+
+ alert(
+  field==='date'?'تاریخ تعمیر ذخیره شد.':
+  field==='description'?'شرح تعمیرات ذخیره شد.':
+  'اجرت تعمیر ذخیره شد.'
+ );
 }
 
 function saveRepairEdit(){
@@ -848,18 +910,13 @@ function cancelRepairEdit(){
  el('repairEditDescription').value='';
  el('repairEditCost').value='';
 
- el('repairEditDateLabel').classList.add('hidden');
- el('repairEditDate').classList.add('hidden');
+ el('repairFieldActions').classList.remove('hidden');
+ el('newRepairSaveButton').classList.add('hidden');
 
  el('repairEditForm').querySelector('h3').textContent='ویرایش سابقه تعمیر';
-
- let btn=el('repairEditForm').querySelector('.primary');
- btn.textContent='ذخیره تغییرات';
- btn.setAttribute('onclick','saveRepairEdit()');
-
  el('repairEditForm').classList.add('hidden');
 }
-
+ 
 function deleteRepair(customerId,vehicleId,repairId){
  if(!confirm('این سابقه تعمیر حذف شود؟'))return;
 
