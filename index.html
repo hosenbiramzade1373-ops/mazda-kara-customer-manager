@@ -86,18 +86,47 @@ footer{text-align:center;color:#839096;font-size:11px;padding:15px}
 
 <section id="customers" class="page hidden">
 <div class="card">
-<h2>ثبت مشتری و خودرو</h2>
-<input id="cName" placeholder="نام و نام خانوادگی *">
-<input id="cPhone" type="tel" placeholder="شماره تماس *">
-<input id="cCar" placeholder="مدل خودرو">
+<h2>ثبت مشتری جدید</h2>
+
+<label>نوع مشتری</label>
+<select id="cType">
+<option value="individual">مشتری حقیقی</option>
+<option value="company">شرکت / مشتری حقوقی</option>
+</select>
+
+<label>نام مشتری یا نام شرکت *</label>
+<input id="cName" placeholder="نام و نام خانوادگی یا نام شرکت">
+
+<label>شماره تماس *</label>
+<input id="cPhone" type="tel" placeholder="شماره تماس">
+
+<label>نام شخص رابط یا مسئول شرکت</label>
+<input id="cContact" placeholder="نام شخص رابط (اختیاری)">
+
+<label>توضیحات مشتری</label>
+<textarea id="cDesc" placeholder="توضیحات مربوط به مشتری یا شرکت"></textarea>
+
+<hr>
+<h3>خودروی اول (اختیاری)</h3>
+
+<label>مدل خودرو</label>
+<input id="cCar" placeholder="مثلاً مزدا ۳">
+
+<label>شماره پلاک</label>
 <input id="cPlate" placeholder="شماره پلاک">
+
+<label>شماره موتور</label>
 <input id="cEngine" placeholder="شماره موتور">
-<textarea id="cDesc" placeholder="توضیحات مشتری یا خودرو"></textarea>
+
+<label>توضیحات خودرو</label>
+<textarea id="cVehicleDesc" placeholder="توضیحات خودرو"></textarea>
+
 <button class="primary" onclick="addCustomer()">ثبت مشتری</button>
 </div>
+
 <div class="card">
 <h2>فهرست مشتریان</h2>
-<input id="customerSearch" placeholder="جست‌وجوی نام، موبایل، خودرو یا پلاک..." oninput="renderCustomers()">
+<input id="customerSearch" placeholder="جست‌وجوی نام، موبایل، شرکت، مدل یا پلاک..." oninput="renderCustomers()">
 <div id="customerList"></div>
 </div>
 </section>
@@ -111,6 +140,7 @@ footer{text-align:center;color:#839096;font-size:11px;padding:15px}
 <h3>ویرایش سابقه تعمیر</h3>
 
 <input type="hidden" id="repairEditCustomerId">
+ <input type="hidden" id="repairEditVehicleId">
 <input type="hidden" id="repairEditId">
 
 <label id="repairEditDateLabel">تاریخ تعمیر</label>
@@ -353,65 +383,167 @@ document.querySelectorAll('nav button').forEach(b=>{
  b.onclick=()=>showPage(b.dataset.page);
 });
 
+
 function addCustomer(){
+ let type=el('cType').value;
  let name=el('cName').value.trim();
  let phone=normalizeDigits(el('cPhone').value.trim());
 
  if(!name||!phone){
-  alert('نام و شماره تماس الزامی است.');
+  alert('نام مشتری و شماره تماس الزامی است.');
   return;
+ }
+
+ let car=el('cCar').value.trim();
+ let plate=normalizeDigits(el('cPlate').value.trim());
+ let engine=normalizeDigits(el('cEngine').value.trim());
+
+ let vehicles=[];
+
+ if(car||plate||engine||el('cVehicleDesc').value.trim()){
+  vehicles.push({
+   id:Date.now()+1,
+   car,
+   plate,
+   engine,
+   desc:el('cVehicleDesc').value.trim(),
+   repairs:[]
+  });
  }
 
  db.customers.push({
   id:Date.now(),
+  type,
   name,
   phone,
-  car:el('cCar').value.trim(),
-  plate:el('cPlate').value.trim(),
-  engine:el('cEngine').value.trim(),
+  contactPerson:el('cContact').value.trim(),
   desc:el('cDesc').value.trim(),
-  repairs:[],
+  vehicles,
   createdAt:new Date().toISOString()
  });
 
- ['cName','cPhone','cCar','cPlate','cEngine','cDesc'].forEach(i=>el(i).value='');
+ [
+  'cName','cPhone','cContact','cDesc',
+  'cCar','cPlate','cEngine','cVehicleDesc'
+ ].forEach(id=>el(id).value='');
+
+ el('cType').value='individual';
 
  persist();
- alert('مشتری ثبت شد.');
+ alert('مشتری با موفقیت ثبت شد.');
 }
 
 function editCustomer(id){
  let c=db.customers.find(x=>x.id===id);
  if(!c)return;
 
- let name=prompt('نام مشتری',c.name);
+ let name=prompt('نام مشتری یا شرکت',c.name||'');
  if(name===null)return;
 
- let phone=prompt('شماره تماس',c.phone);
+ let phone=prompt('شماره تماس',c.phone||'');
  if(phone===null)return;
 
- let car=prompt('مدل خودرو',c.car||'');
- if(car===null)return;
+ let contact=prompt('نام شخص رابط',c.contactPerson||'');
+ if(contact===null)return;
 
- let plate=prompt('شماره پلاک',c.plate||'');
- if(plate===null)return;
+ let desc=prompt('توضیحات مشتری',c.desc||'');
+ if(desc===null)return;
 
- let engine=prompt('شماره موتور',c.engine||'');
- if(engine===null)return;
+ if(!name.trim()||!phone.trim()){
+  alert('نام و شماره تماس الزامی است.');
+  return;
+ }
 
  c.name=name.trim();
  c.phone=normalizeDigits(phone.trim());
- c.car=car.trim();
- c.plate=plate.trim();
- c.engine=engine.trim();
+ c.contactPerson=contact.trim();
+ c.desc=desc.trim();
 
  persist();
  alert('اطلاعات مشتری ویرایش شد.');
 }
 
 function deleteCustomer(id){
- if(!confirm('مشتری و تمام سوابق تعمیر او حذف شود؟'))return;
+ if(!confirm('مشتری، تمام خودروها و سوابق تعمیر او حذف شود؟'))return;
+
  db.customers=db.customers.filter(x=>x.id!==id);
+ persist();
+}
+
+function addVehicle(customerId){
+ let c=db.customers.find(x=>x.id===customerId);
+ if(!c)return;
+
+ let car=prompt('مدل خودرو');
+ if(car===null)return;
+
+ let plate=prompt('شماره پلاک');
+ if(plate===null)return;
+
+ let engine=prompt('شماره موتور');
+ if(engine===null)return;
+
+ let desc=prompt('توضیحات خودرو');
+ if(desc===null)return;
+
+ if(!car.trim()&&!plate.trim()){
+  alert('حداقل مدل خودرو یا شماره پلاک را وارد کنید.');
+  return;
+ }
+
+ c.vehicles=c.vehicles||[];
+
+ c.vehicles.push({
+  id:Date.now(),
+  car:car.trim(),
+  plate:normalizeDigits(plate.trim()),
+  engine:normalizeDigits(engine.trim()),
+  desc:desc.trim(),
+  repairs:[]
+ });
+
+ persist();
+ alert('خودرو به پرونده مشتری اضافه شد.');
+}
+
+function editVehicle(customerId,vehicleId){
+ let c=db.customers.find(x=>x.id===customerId);
+ if(!c)return;
+
+ let v=(c.vehicles||[]).find(x=>x.id===vehicleId);
+ if(!v)return;
+
+ let car=prompt('مدل خودرو',v.car||'');
+ if(car===null)return;
+
+ let plate=prompt('شماره پلاک',v.plate||'');
+ if(plate===null)return;
+
+ let engine=prompt('شماره موتور',v.engine||'');
+ if(engine===null)return;
+
+ let desc=prompt('توضیحات خودرو',v.desc||'');
+ if(desc===null)return;
+
+ v.car=car.trim();
+ v.plate=normalizeDigits(plate.trim());
+ v.engine=normalizeDigits(engine.trim());
+ v.desc=desc.trim();
+
+ persist();
+ alert('اطلاعات خودرو ویرایش شد.');
+}
+
+function deleteVehicle(customerId,vehicleId){
+ let c=db.customers.find(x=>x.id===customerId);
+ if(!c)return;
+
+ let v=(c.vehicles||[]).find(x=>x.id===vehicleId);
+ if(!v)return;
+
+ if(!confirm('این خودرو و تمام سوابق تعمیر آن حذف شود؟'))return;
+
+ c.vehicles=c.vehicles.filter(x=>x.id!==vehicleId);
  persist();
 }
 
@@ -420,10 +552,19 @@ function renderCustomers(){
  let box=el('customerList');
  box.innerHTML='';
 
- let list=db.customers.filter(c=>
-  [c.name,c.phone,c.car,c.plate,c.engine]
-  .some(v=>(v||'').toLowerCase().includes(q))
- );
+ let list=db.customers.filter(c=>{
+  let values=[
+   c.name,c.phone,c.contactPerson,c.desc
+  ];
+
+  (c.vehicles||[]).forEach(v=>{
+   values.push(v.car,v.plate,v.engine,v.desc);
+  });
+
+  return values.some(v=>
+   normalizeDigits(v||'').toLowerCase().includes(normalizeDigits(q))
+  );
+ });
 
  if(!list.length){
   box.textContent='موردی پیدا نشد.';
@@ -434,59 +575,120 @@ function renderCustomers(){
   let d=document.createElement('div');
   d.className='item';
 
-  let t=document.createElement('strong');
-  t.textContent=c.name;
-  d.append(t);
+  let title=document.createElement('strong');
+  title.textContent=
+   (c.type==='company'?'شرکت: ':'مشتری: ')+c.name;
+  d.append(title);
 
-  let p=document.createElement('p');
-  p.className='muted';
-  p.textContent=`تماس: ${c.phone} | خودرو: ${c.car||'-'} | پلاک: ${c.plate||'-'} | موتور: ${c.engine||'-'}`;
-  d.append(p);
+  let info=document.createElement('p');
+  info.className='muted';
+  info.textContent=
+   'تماس: '+(c.phone||'-')+
+   ' | شخص رابط: '+(c.contactPerson||'-')+
+   ' | تعداد خودرو: '+((c.vehicles||[]).length);
+  d.append(info);
 
-  let a=document.createElement('div');
-  a.className='row';
+  if(c.desc){
+   let description=document.createElement('p');
+   description.className='muted';
+   description.textContent='توضیحات مشتری: '+c.desc;
+   d.append(description);
+  }
 
-  let r=document.createElement('button');
-  r.className='secondary';
-  r.textContent='ثبت تعمیر';
-  r.onclick=()=>newRepair(c.id);
+  let actions=document.createElement('div');
+  actions.className='row';
 
-  let h=document.createElement('button');
-  h.className='secondary';
-  h.textContent='مشاهده سوابق';
-  h.onclick=()=>{
-   showPage('repairs');
-   renderRepairs(c.id);
-  };
+  let add=document.createElement('button');
+  add.className='primary';
+  add.textContent='افزودن خودرو';
+  add.onclick=()=>addVehicle(c.id);
 
-  let e=document.createElement('button');
-  e.className='secondary';
-  e.textContent='ویرایش';
-  e.onclick=()=>editCustomer(c.id);
+  let edit=document.createElement('button');
+  edit.className='secondary';
+  edit.textContent='ویرایش مشتری';
+  edit.onclick=()=>editCustomer(c.id);
 
   let del=document.createElement('button');
   del.className='danger';
-  del.textContent='حذف';
+  del.textContent='حذف مشتری';
   del.onclick=()=>deleteCustomer(c.id);
 
-  a.append(r,h,e,del);
-  d.append(a);
+  actions.append(add,edit,del);
+  d.append(actions);
+
+  (c.vehicles||[]).forEach(v=>{
+   let vehicle=document.createElement('div');
+   vehicle.className='item';
+   vehicle.style.background='#f7f9fa';
+
+   let vt=document.createElement('strong');
+   vt.textContent=v.car||'خودرو بدون مدل';
+   vehicle.append(vt);
+
+   let vp=document.createElement('p');
+   vp.className='muted';
+   vp.textContent=
+    'پلاک: '+(v.plate||'-')+
+    ' | موتور: '+(v.engine||'-')+
+    ' | تعداد سوابق: '+((v.repairs||[]).length);
+   vehicle.append(vp);
+
+   if(v.desc){
+    let vd=document.createElement('p');
+    vd.className='muted';
+    vd.textContent=v.desc;
+    vehicle.append(vd);
+   }
+
+   let va=document.createElement('div');
+   va.className='row';
+
+   let repair=document.createElement('button');
+   repair.className='secondary';
+   repair.textContent='ثبت تعمیر';
+   repair.onclick=()=>newRepair(c.id,v.id);
+
+   let history=document.createElement('button');
+   history.className='secondary';
+   history.textContent='سوابق تعمیر';
+   history.onclick=()=>{
+    showPage('repairs');
+    renderRepairs(c.id,v.id);
+   };
+
+   let ve=document.createElement('button');
+   ve.className='secondary';
+   ve.textContent='ویرایش خودرو';
+   ve.onclick=()=>editVehicle(c.id,v.id);
+
+   let vdlt=document.createElement('button');
+   vdlt.className='danger';
+   vdlt.textContent='حذف خودرو';
+   vdlt.onclick=()=>deleteVehicle(c.id,v.id);
+
+   va.append(repair,history,ve,vdlt);
+   vehicle.append(va);
+   d.append(vehicle);
+  });
+
   box.append(d);
  });
 }
 
-
-function newRepair(id){
- let c=db.customers.find(x=>x.id===id);
+function newRepair(customerId,vehicleId){
+ let c=db.customers.find(x=>x.id===customerId);
  if(!c)return;
+
+ let v=(c.vehicles||[]).find(x=>x.id===vehicleId);
+ if(!v)return;
 
  showPage('repairs');
 
- el('repairEditCustomerId').value=String(id);
+ el('repairEditCustomerId').value=String(customerId);
+ el('repairEditVehicleId').value=String(vehicleId);
  el('repairEditId').value='';
 
  el('repairEditDate').value=new Date().toLocaleDateString('fa-IR');
-
  el('repairEditDateLabel').classList.add('hidden');
  el('repairEditDate').classList.add('hidden');
 
@@ -494,7 +696,6 @@ function newRepair(id){
  el('repairEditCost').value='0';
 
  el('repairEditForm').classList.remove('hidden');
-
  el('repairEditForm').querySelector('h3').textContent='ثبت سابقه تعمیر';
 
  let btn=el('repairEditForm').querySelector('.primary');
@@ -509,10 +710,15 @@ function newRepair(id){
 
 function saveNewRepair(){
  let customerId=Number(el('repairEditCustomerId').value);
+ let vehicleId=Number(el('repairEditVehicleId').value);
+
  let c=db.customers.find(x=>x.id===customerId);
  if(!c)return;
 
-let date=new Date().toLocaleDateString('fa-IR');
+ let v=(c.vehicles||[]).find(x=>x.id===vehicleId);
+ if(!v)return;
+
+ let date=new Date().toLocaleDateString('fa-IR');
  let description=el('repairEditDescription').value.trim();
  let cost=parseAmount(el('repairEditCost').value);
 
@@ -521,13 +727,13 @@ let date=new Date().toLocaleDateString('fa-IR');
   return;
  }
 
- c.repairs=c.repairs||[];
+ v.repairs=v.repairs||[];
 
- c.repairs.push({
+ v.repairs.push({
   id:Date.now(),
-  date:date,
-  description:description,
-  cost:cost,
+  date,
+  description,
+  cost,
   createdAt:new Date().toISOString()
  });
 
@@ -537,29 +743,33 @@ let date=new Date().toLocaleDateString('fa-IR');
  alert('سابقه تعمیر با موفقیت ثبت شد.');
 }
 
-function editRepair(customerId,repairId){
+function editRepair(customerId,vehicleId,repairId){
  let c=db.customers.find(x=>x.id===customerId);
  if(!c)return;
 
- let r=(c.repairs||[]).find(x=>x.id===repairId);
+ let v=(c.vehicles||[]).find(x=>x.id===vehicleId);
+ if(!v)return;
+
+ let r=(v.repairs||[]).find(x=>x.id===repairId);
  if(!r)return;
 
  el('repairEditCustomerId').value=String(customerId);
+ el('repairEditVehicleId').value=String(vehicleId);
  el('repairEditId').value=String(repairId);
 
  el('repairEditDate').value=r.date||'';
-
  el('repairEditDateLabel').classList.remove('hidden');
  el('repairEditDate').classList.remove('hidden');
- 
+
  el('repairEditDescription').value=r.description||'';
  el('repairEditCost').value=String(r.cost||0);
- 
-el('repairEditForm').classList.remove('hidden');
+
+ el('repairEditForm').classList.remove('hidden');
  el('repairEditForm').querySelector('h3').textContent='ویرایش سابقه تعمیر';
-let btn=el('repairEditForm').querySelector('.primary');
-btn.textContent='ذخیره تغییرات';
-btn.setAttribute('onclick','saveRepairEdit()');
+
+ let btn=el('repairEditForm').querySelector('.primary');
+ btn.textContent='ذخیره تغییرات';
+ btn.setAttribute('onclick','saveRepairEdit()');
 
  el('repairEditForm').scrollIntoView({
   behavior:'smooth',
@@ -569,12 +779,16 @@ btn.setAttribute('onclick','saveRepairEdit()');
 
 function saveRepairEdit(){
  let customerId=Number(el('repairEditCustomerId').value);
+ let vehicleId=Number(el('repairEditVehicleId').value);
  let repairId=Number(el('repairEditId').value);
 
  let c=db.customers.find(x=>x.id===customerId);
  if(!c)return;
 
- let r=(c.repairs||[]).find(x=>x.id===repairId);
+ let v=(c.vehicles||[]).find(x=>x.id===vehicleId);
+ if(!v)return;
+
+ let r=(v.repairs||[]).find(x=>x.id===repairId);
  if(!r)return;
 
  let date=el('repairEditDate').value.trim();
@@ -585,11 +799,12 @@ function saveRepairEdit(){
   alert('تاریخ تعمیر را وارد کنید.');
   return;
  }
-if(!isValidJalaliDate(date)){
- alert('تاریخ وارد شده معتبر نیست. لطفاً تاریخ شمسی را به شکل ۱۴۰۵/۱۰/۱۰ وارد کنید.');
- return;
-}
- 
+
+ if(!isValidJalaliDate(date)){
+  alert('تاریخ وارد شده معتبر نیست. لطفاً تاریخ شمسی را به شکل ۱۴۰۵/۱۰/۱۰ وارد کنید.');
+  return;
+ }
+
  if(!description){
   alert('شرح تعمیرات را وارد کنید.');
   return;
@@ -600,7 +815,6 @@ if(!isValidJalaliDate(date)){
  r.cost=cost;
 
  persist();
-
  cancelRepairEdit();
 
  alert('سابقه تعمیر با موفقیت ویرایش شد.');
@@ -608,12 +822,15 @@ if(!isValidJalaliDate(date)){
 
 function cancelRepairEdit(){
  el('repairEditCustomerId').value='';
+ el('repairEditVehicleId').value='';
  el('repairEditId').value='';
  el('repairEditDate').value='';
  el('repairEditDescription').value='';
  el('repairEditCost').value='';
-el('repairEditDateLabel').classList.add('hidden');
-el('repairEditDate').classList.add('hidden');
+
+ el('repairEditDateLabel').classList.add('hidden');
+ el('repairEditDate').classList.add('hidden');
+
  el('repairEditForm').querySelector('h3').textContent='ویرایش سابقه تعمیر';
 
  let btn=el('repairEditForm').querySelector('.primary');
@@ -623,16 +840,20 @@ el('repairEditDate').classList.add('hidden');
  el('repairEditForm').classList.add('hidden');
 }
 
-function deleteRepair(customerId,repairId){
+function deleteRepair(customerId,vehicleId,repairId){
  if(!confirm('این سابقه تعمیر حذف شود؟'))return;
 
  let c=db.customers.find(x=>x.id===customerId);
  if(!c)return;
 
- c.repairs=(c.repairs||[]).filter(r=>r.id!==repairId);
+ let v=(c.vehicles||[]).find(x=>x.id===vehicleId);
+ if(!v)return;
+
+ v.repairs=(v.repairs||[]).filter(r=>r.id!==repairId);
 
  if(
   el('repairEditCustomerId').value===String(customerId)&&
+  el('repairEditVehicleId').value===String(vehicleId)&&
   el('repairEditId').value===String(repairId)
  ){
   cancelRepairEdit();
@@ -641,7 +862,7 @@ function deleteRepair(customerId,repairId){
  persist();
 }
 
-function renderRepairs(customerId){
+function renderRepairs(customerId,vehicleId){
  let box=el('repairList');
  box.innerHTML='';
 
@@ -650,8 +871,12 @@ function renderRepairs(customerId){
  db.customers.forEach(c=>{
   if(customerId&&c.id!==customerId)return;
 
-  (c.repairs||[]).forEach(r=>{
-   rows.push({c,r});
+  (c.vehicles||[]).forEach(v=>{
+   if(vehicleId&&v.id!==vehicleId)return;
+
+   (v.repairs||[]).forEach(r=>{
+    rows.push({c,v,r});
+   });
   });
  });
 
@@ -662,16 +887,20 @@ function renderRepairs(customerId){
   return;
  }
 
- rows.forEach(({c,r})=>{
+ rows.forEach(({c,v,r})=>{
   let d=document.createElement('div');
   d.className='item';
 
   let s=document.createElement('strong');
-  s.textContent=c.name+' — '+(c.car||'خودرو نامشخص');
+  s.textContent=c.name+' — '+(v.car||'خودرو نامشخص');
 
   let p=document.createElement('p');
   p.className='muted';
-  p.textContent=`تاریخ: ${r.date} | شرح: ${r.description} | اجرت: ${money(r.cost)}`;
+  p.textContent=
+   'پلاک: '+(v.plate||'-')+
+   ' | تاریخ: '+r.date+
+   ' | شرح: '+r.description+
+   ' | اجرت: '+money(r.cost);
 
   let actions=document.createElement('div');
   actions.className='row';
@@ -679,19 +908,19 @@ function renderRepairs(customerId){
   let edit=document.createElement('button');
   edit.className='secondary';
   edit.textContent='ویرایش سابقه';
-  edit.onclick=()=>editRepair(c.id,r.id);
+  edit.onclick=()=>editRepair(c.id,v.id,r.id);
 
   let del=document.createElement('button');
   del.className='danger';
   del.textContent='حذف سابقه';
-  del.onclick=()=>deleteRepair(c.id,r.id);
+  del.onclick=()=>deleteRepair(c.id,v.id,r.id);
 
   actions.append(edit,del);
   d.append(s,p,actions);
   box.append(d);
  });
 }
-
+ 
 function addNote(){
  let title=el('noteTitle').value.trim();
  let body=el('noteBody').value.trim();
@@ -1019,19 +1248,29 @@ function restoreFromBrowser(){
  reader.readAsText(f);
 }
 
+
 function quickFind(){
- let q=el('quickSearch').value.trim().toLowerCase();
+ let q=normalizeDigits(el('quickSearch').value.trim().toLowerCase());
  let box=el('quickResults');
  box.innerHTML='';
 
  db.customers
- .filter(c=>[c.name,c.phone,c.car,c.plate]
- .some(v=>(v||'').toLowerCase().includes(q)))
+ .filter(c=>{
+  let values=[c.name,c.phone,c.contactPerson];
+
+  (c.vehicles||[]).forEach(v=>{
+   values.push(v.car,v.plate,v.engine);
+  });
+
+  return values.some(v=>
+   normalizeDigits(v||'').toLowerCase().includes(q)
+  );
+ })
  .slice(0,8)
  .forEach(c=>{
   let d=document.createElement('div');
   d.className='item';
-  d.textContent=c.name+' | '+c.phone+' | '+(c.car||'-');
+  d.textContent=c.name+' | '+c.phone+' | '+(c.vehicles||[]).length+' خودرو';
 
   d.onclick=()=>{
    showPage('customers');
@@ -1046,10 +1285,13 @@ function quickFind(){
 function renderAll(){
  el('countCustomers').textContent=fa(db.customers.length);
 
- el('countRepairs').textContent=fa(
-  db.customers.reduce((n,c)=>n+(c.repairs||[]).length,0)
- );
+ let repairCount=db.customers.reduce((total,c)=>{
+  return total+(c.vehicles||[]).reduce((sum,v)=>{
+   return sum+(v.repairs||[]).length;
+  },0);
+ },0);
 
+ el('countRepairs').textContent=fa(repairCount);
  el('countNotes').textContent=fa(notes.length);
 
  el('shopTitle').textContent=db.settings.name||'مزداکارا';
@@ -1059,8 +1301,5 @@ function renderAll(){
  if(!el('notes').classList.contains('hidden'))renderNotes();
  if(!el('settings').classList.contains('hidden'))renderBankAccounts();
 }
-
 renderAll();
 </script>
-</body>
-</html>
